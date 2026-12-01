@@ -71,564 +71,571 @@ function firstLine(text: string): string {
 
 describe('parse', () => {
   describe('parse()', () => {
-    describe('options', () => {
-      it('gives false for a flag not given, and undefined for another option', () => {
-        const actual = subcommandOf(parseIn(verify, [])).options;
-        expect(actual).toEqual({ kind: undefined, skipGpu: false, full: false });
-      });
+    describe('valid', () => {
+      describe('options', () => {
+        it('gives false for a flag not given, and undefined for another option', () => {
+          const actual = subcommandOf(parseIn(verify, [])).options;
+          expect(actual).toEqual({ kind: undefined, skipGpu: false, full: false });
+        });
 
-      it('reads a value as the next word or after =', () => {
-        const nextWord = subcommandOf(parseIn(verify, ['--kind', 'code'])).options.kind;
-        const inline = subcommandOf(parseIn(verify, ['--kind=code'])).options.kind;
-        expect([nextWord, inline]).toEqual(['code', 'code']);
-      });
+        it('reads a value as the next word or after =', () => {
+          const nextWord = subcommandOf(parseIn(verify, ['--kind', 'code'])).options.kind;
+          const inline = subcommandOf(parseIn(verify, ['--kind=code'])).options.kind;
+          expect([nextWord, inline]).toEqual(['code', 'code']);
+        });
 
-      it('reads options in any order among themselves', () => {
-        const words = ['--full', '--kind=tooling', '--skip-gpu'];
-        const actual = subcommandOf(parseIn(verify, words)).options;
-        expect(actual).toEqual({ kind: 'tooling', skipGpu: true, full: true });
-      });
+        it('reads options in any order among themselves', () => {
+          const words = ['--full', '--kind=tooling', '--skip-gpu'];
+          const actual = subcommandOf(parseIn(verify, words)).options;
+          expect(actual).toEqual({ kind: 'tooling', skipGpu: true, full: true });
+        });
 
-      it('splits a list at its commas, without empty or repeated choices', () => {
-        const plain = subcommandOf(parseIn(testCommand, ['--only', 'unit,quick'])).options.only;
-        const messy = subcommandOf(parseIn(testCommand, ['--only=gpu,,gpu,unit,'])).options.only;
-        expect([plain, messy]).toEqual([
-          ['unit', 'quick'],
-          ['gpu', 'unit'],
-        ]);
-      });
+        it('splits a list at its commas, without empty or repeated choices', () => {
+          const plain = subcommandOf(parseIn(testCommand, ['--only', 'unit,quick'])).options.only;
+          const messy = subcommandOf(parseIn(testCommand, ['--only=gpu,,gpu,unit,'])).options.only;
+          expect([plain, messy]).toEqual([
+            ['unit', 'quick'],
+            ['gpu', 'unit'],
+          ]);
+        });
 
-      it('reads a number', () => {
-        const actual = subcommandOf(parseIn(run, ['gallery', '--scale', '1.5'])).subcommand;
-        expect(actual).toEqual({
-          name: 'gallery',
-          options: { scale: 1.5 },
-          positionals: {},
-          rest: [],
+        it('reads a number', () => {
+          const actual = subcommandOf(parseIn(run, ['gallery', '--scale', '1.5'])).subcommand;
+          expect(actual).toEqual({
+            name: 'gallery',
+            options: { scale: 1.5 },
+            positionals: {},
+            rest: [],
+          });
+        });
+
+        it('reads numbers in order without repeats', () => {
+          const many = subcommandOf(parseIn(testCommand, ['--scales', '1.25,2,1.25']));
+          const one = subcommandOf(parseIn(testCommand, ['--scales=2']));
+          expect([many.options.scales, one.options.scales]).toEqual([[1.25, 2], [2]]);
+        });
+
+        it('takes a free value and a path as they are, also when they start with -', () => {
+          const actual = subcommandOf(parseIn(copy, ['--contact', '-me', '--file=a b'])).options;
+          expect(actual).toEqual({ contact: '-me', file: 'a b' });
         });
       });
 
-      it('reads numbers in order without repeats', () => {
-        const many = subcommandOf(parseIn(testCommand, ['--scales', '1.25,2,1.25']));
-        const one = subcommandOf(parseIn(testCommand, ['--scales=2']));
-        expect([many.options.scales, one.options.scales]).toEqual([[1.25, 2], [2]]);
-      });
+      describe('errors', () => {
+        interface ErrorExample {
+          readonly description: string;
+          readonly command: Command;
+          readonly words: readonly string[];
+          readonly expected: string;
+        }
 
-      it('takes a free value and a path as they are, also when they start with -', () => {
-        const actual = subcommandOf(parseIn(copy, ['--contact', '-me', '--file=a b'])).options;
-        expect(actual).toEqual({ contact: '-me', file: 'a b' });
-      });
-    });
-
-    describe('errors', () => {
-      interface ErrorExample {
-        readonly description: string;
-        readonly command: Command;
-        readonly words: readonly string[];
-        readonly expected: string;
-      }
-
-      // The whole message: the problem and the usage of the command it is in.
-      const ERROR_EXAMPLES: readonly ErrorExample[] = [
-        {
-          description: 'names an unknown option, followed by the usage',
-          command: verify,
-          words: ['--kindd', 'code'],
-          expected:
-            'Unknown option: --kindd\nUsage: bin/dev verify [--kind <kind>] [--skip-gpu] [--full]',
-        },
-        {
-          description: 'names a value that is not a number',
-          command: run,
-          words: ['gallery', '--scale', 'big'],
-          expected:
-            'Invalid --scale: big; it takes a number.\nUsage: bin/dev run gallery [--scale <scale>] [arguments]',
-        },
-        {
-          description: 'names a required option that is missing',
-          command: copy,
-          words: [],
-          expected:
-            'Missing option: --contact\nUsage: bin/dev copy [--file <path>] --contact <contact> [folder]',
-        },
-        {
-          description: 'names a missing subcommand, with the parent usage',
-          command: run,
-          words: [],
-          expected: 'No program given.\nUsage: bin/dev run <program> [arguments]',
-        },
-        {
-          description: 'names an unknown subcommand, with the parent usage, before a help option',
-          command: run,
-          words: ['tui', '--help'],
-          expected: 'Unknown program: tui\nUsage: bin/dev run <program> [arguments]',
-        },
-        {
-          description: "follows a subcommand's problem with its own usage",
-          command: checkStart,
-          words: ['gallery', '--gpu'],
-          expected: 'Unknown option: --gpu\nUsage: bin/dev check-start gallery [--software]',
-        },
-        {
-          description: 'names a required positional argument that is missing',
-          command: integrate,
-          words: ['--no-build'],
-          expected: 'No branch given.\nUsage: bin/dev integrate [--no-build] <branch>',
-        },
-      ];
-      for (const { description, command, words, expected } of ERROR_EXAMPLES) {
-        it(description, () => {
-          const actual = errorOf(parseIn(command, words));
-          expect(actual).toEqual({ outcome: 'error', message: expected, exitCode: 2 });
-        });
-      }
-
-      // The problem, the first line of the message.
-      const PROBLEM_EXAMPLES: readonly ErrorExample[] = [
-        {
-          description: 'names only the option of an unknown option with =value',
-          command: verify,
-          words: ['--bogus=1'],
-          expected: 'Unknown option: --bogus',
-        },
-        {
-          description: 'reports a flag given twice',
-          command: verify,
-          words: ['--full', '--full'],
-          expected: '--full is given twice.',
-        },
-        {
-          description: 'reports an option with a value given twice',
-          command: verify,
-          words: ['--kind', 'code', '--kind=tooling'],
-          expected: '--kind is given twice.',
-        },
-        {
-          description: 'reports a missing value at the end',
-          command: verify,
-          words: ['--kind'],
-          expected: '--kind needs a value.',
-        },
-        {
-          description: 'reports an empty value',
-          command: verify,
-          words: ['--kind='],
-          expected: '--kind needs a value.',
-        },
-        {
-          description: 'reports a list without choices',
-          command: testCommand,
-          words: ['--only', ','],
-          expected: '--only needs a value.',
-        },
-        {
-          description: 'names the option, the value and the choices of a value outside them',
-          command: verify,
-          words: ['--kind', 'docs'],
-          expected: 'Invalid --kind: docs; the choices: markdown, tooling, code.',
-        },
-        {
-          description: 'names the values of a list outside its choices',
-          command: testCommand,
-          words: ['--only=unit,ui,gui'],
-          expected: 'Invalid --only: ui, gui; the choices: unit, quick, gpu.',
-        },
-        {
-          description: 'names the values of numbers that are not numbers',
-          command: testCommand,
-          words: ['--scales', '1.5,big'],
-          expected: 'Invalid --scales: big; it takes numbers.',
-        },
-        {
-          description: 'reports numbers without a number',
-          command: testCommand,
-          words: ['--scales', ','],
-          expected: '--scales needs a value.',
-        },
-        {
-          description: 'reports a value given to a flag',
-          command: verify,
-          words: ['--full=yes'],
-          expected: '--full takes no value.',
-        },
-        {
-          description: 'does not bundle short options',
-          command: verify,
-          words: ['-hf'],
-          expected: 'Unknown option: -hf',
-        },
-        {
-          description: 'reports the first problem',
-          command: verify,
-          words: ['--bogus', '--kind', 'docs'],
-          expected: 'Unknown option: --bogus',
-        },
-        {
-          description: "treats a subcommand's option before the subcommand as unknown",
-          command: checkStart,
-          words: ['--software', 'app'],
-          expected: 'Unknown option: --software',
-        },
-        {
-          description: 'reports a value given to the help option',
-          command: verify,
-          words: ['--help=1'],
-          expected: '--help takes no value.',
-        },
-        {
-          description: 'names a positional argument outside its choices',
-          command: build,
-          words: ['tui'],
-          expected: 'Invalid target: tui; the choices: trading-desktop, trading-cli, support-io.',
-        },
-        {
-          description: 'reports an option after a positional argument as out of place',
-          command: integrate,
-          words: ['feature-a', '--no-build'],
-          expected: 'Options come before the arguments: --no-build',
-        },
-        {
-          description: 'reports an option with its value after the arguments as out of place',
-          command: copy,
-          words: ['--contact=me', 'folder', '--file=x'],
-          expected: 'Options come before the arguments: --file=x',
-        },
-        {
-          description: 'reports an argument beyond the declared ones',
-          command: build,
-          words: ['trading-cli', 'support-io'],
-          expected: 'Unexpected argument: support-io',
-        },
-        {
-          description: 'reports an unknown option where no argument is due',
-          command: build,
-          words: ['trading-cli', '--al'],
-          expected: 'Unknown option: --al',
-        },
-        {
-          description: 'reports an argument beyond the declared ones after --',
-          command: build,
-          words: ['trading-cli', '--', 'support-io'],
-          expected: 'Unexpected argument: support-io',
-        },
-        {
-          description: 'needs -- before an option word for the program',
-          command: testCommand,
-          words: ['-input', 'x.qml'],
-          expected: 'Unknown option: -input',
-        },
-        {
-          description: "reports a typo of the command's own option before the passed-on words",
-          command: testCommand,
-          words: ['--visble'],
-          expected: 'Unknown option: --visble',
-        },
-      ];
-      for (const { description, command, words, expected } of PROBLEM_EXAMPLES) {
-        it(description, () => {
-          const actual = errorOf(parseIn(command, words));
-          expect([firstLine(actual.message), actual.exitCode]).toEqual([expected, 2]);
-        });
-      }
-
-      it('wraps a list of choices too long for a line under the first line', () => {
-        const many = Array.from({ length: 30 }, (_item, index) => `program-${index}`);
-        const command = {
-          ...verify,
-          options: {
-            program: {
-              long: 'program',
-              description: 'One program.',
-              value: { kind: 'choice', choices: many },
-              placeholder: 'name',
-              required: false,
-            },
+        // The whole message: the problem and the usage of the command it is in.
+        const ERROR_EXAMPLES: readonly ErrorExample[] = [
+          {
+            description: 'names an unknown option, followed by the usage',
+            command: verify,
+            words: ['--kindd', 'code'],
+            expected:
+              'Unknown option: --kindd\nUsage: bin/dev verify [--kind <kind>] [--skip-gpu] [--full]',
           },
-        } as const satisfies Command;
-        const { message } = errorOf(parseIn(command, ['--program', 'x']));
-        const [head = '', ...lines] = (message.split('\nUsage:')[0] ?? '').split('\n');
-        expect(head).toBe('Invalid --program: x; the choices:');
-        expect(lines.length).toBeGreaterThan(1);
-        expect(lines.every((line) => line.startsWith('  ') && line.length <= 80)).toBe(true);
-        expect(lines.join(' ').replaceAll(/\s+/g, ' ').trim()).toBe(`${many.join(', ')}.`);
+          {
+            description: 'names a value that is not a number',
+            command: run,
+            words: ['gallery', '--scale', 'big'],
+            expected:
+              'Invalid --scale: big; it takes a number.\nUsage: bin/dev run gallery [--scale <scale>] [arguments]',
+          },
+          {
+            description: 'names a required option that is missing',
+            command: copy,
+            words: [],
+            expected:
+              'Missing option: --contact\nUsage: bin/dev copy [--file <path>] --contact <contact> [folder]',
+          },
+          {
+            description: 'names a missing subcommand, with the parent usage',
+            command: run,
+            words: [],
+            expected: 'No program given.\nUsage: bin/dev run <program> [arguments]',
+          },
+          {
+            description: 'names an unknown subcommand, with the parent usage, before a help option',
+            command: run,
+            words: ['tui', '--help'],
+            expected: 'Unknown program: tui\nUsage: bin/dev run <program> [arguments]',
+          },
+          {
+            description: "follows a subcommand's problem with its own usage",
+            command: checkStart,
+            words: ['gallery', '--gpu'],
+            expected: 'Unknown option: --gpu\nUsage: bin/dev check-start gallery [--software]',
+          },
+          {
+            description: 'names a required positional argument that is missing',
+            command: integrate,
+            words: ['--no-build'],
+            expected: 'No branch given.\nUsage: bin/dev integrate [--no-build] <branch>',
+          },
+        ];
+        for (const { description, command, words, expected } of ERROR_EXAMPLES) {
+          it(description, () => {
+            const actual = errorOf(parseIn(command, words));
+            expect(actual).toEqual({ outcome: 'error', message: expected, exitCode: 2 });
+          });
+        }
+
+        // The problem, the first line of the message.
+        const PROBLEM_EXAMPLES: readonly ErrorExample[] = [
+          {
+            description: 'names only the option of an unknown option with =value',
+            command: verify,
+            words: ['--bogus=1'],
+            expected: 'Unknown option: --bogus',
+          },
+          {
+            description: 'reports a flag given twice',
+            command: verify,
+            words: ['--full', '--full'],
+            expected: '--full is given twice.',
+          },
+          {
+            description: 'reports an option with a value given twice',
+            command: verify,
+            words: ['--kind', 'code', '--kind=tooling'],
+            expected: '--kind is given twice.',
+          },
+          {
+            description: 'reports a missing value at the end',
+            command: verify,
+            words: ['--kind'],
+            expected: '--kind needs a value.',
+          },
+          {
+            description: 'reports an empty value',
+            command: verify,
+            words: ['--kind='],
+            expected: '--kind needs a value.',
+          },
+          {
+            description: 'reports a list without choices',
+            command: testCommand,
+            words: ['--only', ','],
+            expected: '--only needs a value.',
+          },
+          {
+            description: 'names the option, the value and the choices of a value outside them',
+            command: verify,
+            words: ['--kind', 'docs'],
+            expected: 'Invalid --kind: docs; the choices: markdown, tooling, code.',
+          },
+          {
+            description: 'names the values of a list outside its choices',
+            command: testCommand,
+            words: ['--only=unit,ui,gui'],
+            expected: 'Invalid --only: ui, gui; the choices: unit, quick, gpu.',
+          },
+          {
+            description: 'names the values of numbers that are not numbers',
+            command: testCommand,
+            words: ['--scales', '1.5,big'],
+            expected: 'Invalid --scales: big; it takes numbers.',
+          },
+          {
+            description: 'reports numbers without a number',
+            command: testCommand,
+            words: ['--scales', ','],
+            expected: '--scales needs a value.',
+          },
+          {
+            description: 'reports a value given to a flag',
+            command: verify,
+            words: ['--full=yes'],
+            expected: '--full takes no value.',
+          },
+          {
+            description: 'does not bundle short options',
+            command: verify,
+            words: ['-hf'],
+            expected: 'Unknown option: -hf',
+          },
+          {
+            description: 'reports the first problem',
+            command: verify,
+            words: ['--bogus', '--kind', 'docs'],
+            expected: 'Unknown option: --bogus',
+          },
+          {
+            description: "treats a subcommand's option before the subcommand as unknown",
+            command: checkStart,
+            words: ['--software', 'app'],
+            expected: 'Unknown option: --software',
+          },
+          {
+            description: 'reports a value given to the help option',
+            command: verify,
+            words: ['--help=1'],
+            expected: '--help takes no value.',
+          },
+          {
+            description: 'names a positional argument outside its choices',
+            command: build,
+            words: ['tui'],
+            expected: 'Invalid target: tui; the choices: trading-desktop, trading-cli, support-io.',
+          },
+          {
+            description: 'reports an option after a positional argument as out of place',
+            command: integrate,
+            words: ['feature-a', '--no-build'],
+            expected: 'Options come before the arguments: --no-build',
+          },
+          {
+            description: 'reports an option with its value after the arguments as out of place',
+            command: copy,
+            words: ['--contact=me', 'folder', '--file=x'],
+            expected: 'Options come before the arguments: --file=x',
+          },
+          {
+            description: 'reports an argument beyond the declared ones',
+            command: build,
+            words: ['trading-cli', 'support-io'],
+            expected: 'Unexpected argument: support-io',
+          },
+          {
+            description: 'reports an unknown option where no argument is due',
+            command: build,
+            words: ['trading-cli', '--al'],
+            expected: 'Unknown option: --al',
+          },
+          {
+            description: 'reports an argument beyond the declared ones after --',
+            command: build,
+            words: ['trading-cli', '--', 'support-io'],
+            expected: 'Unexpected argument: support-io',
+          },
+          {
+            description: 'needs -- before an option word for the program',
+            command: testCommand,
+            words: ['-input', 'x.qml'],
+            expected: 'Unknown option: -input',
+          },
+          {
+            description: "reports a typo of the command's own option before the passed-on words",
+            command: testCommand,
+            words: ['--visble'],
+            expected: 'Unknown option: --visble',
+          },
+        ];
+        for (const { description, command, words, expected } of PROBLEM_EXAMPLES) {
+          it(description, () => {
+            const actual = errorOf(parseIn(command, words));
+            expect([firstLine(actual.message), actual.exitCode]).toEqual([expected, 2]);
+          });
+        }
+
+        it('wraps a list of choices too long for a line under the first line', () => {
+          const many = Array.from({ length: 30 }, (_item, index) => `program-${index}`);
+          const command = {
+            ...verify,
+            options: {
+              program: {
+                long: 'program',
+                description: 'One program.',
+                value: { kind: 'choice', choices: many },
+                placeholder: 'name',
+                required: false,
+              },
+            },
+          } as const satisfies Command;
+          const { message } = errorOf(parseIn(command, ['--program', 'x']));
+          const [head = '', ...lines] = (message.split('\nUsage:')[0] ?? '').split('\n');
+          expect(head).toBe('Invalid --program: x; the choices:');
+          expect(lines.length).toBeGreaterThan(1);
+          expect(lines.every((line) => line.startsWith('  ') && line.length <= 80)).toBe(true);
+          expect(lines.join(' ').replaceAll(/\s+/g, ' ').trim()).toBe(`${many.join(', ')}.`);
+        });
+      });
+
+      describe('width', () => {
+        it('wraps the help at the width given', () => {
+          const actual = helpOf(parse(devCommand, ['test', '--help'], 60));
+          expect(actual.split('\n').slice(0, 2)).toEqual([
+            'Usage: bin/dev test [--program <name>]',
+            '                    [--only <part>[,<part>...]]',
+          ]);
+        });
+
+        it("wraps an error's usage at the width given", () => {
+          const actual = errorOf(parse(devCommand, ['test', '--bogus'], 60)).message;
+          expect(actual.split('\n').slice(0, 3)).toEqual([
+            'Unknown option: --bogus',
+            'Usage: bin/dev test [--program <name>]',
+            '                    [--only <part>[,<part>...]]',
+          ]);
+        });
+
+        it('wraps a long list of choices at the width given', () => {
+          const actual = errorOf(parse(devCommand, ['build', 'x'], 30)).message;
+          expect(actual.split('\n').slice(0, 4)).toEqual([
+            'Invalid target: x; the choices:',
+            '  trading-desktop,',
+            '  trading-cli, support-io.',
+            'Usage: bin/dev build [--all]',
+          ]);
+        });
+      });
+
+      describe('subcommands', () => {
+        it('gives the subcommand and its own values', () => {
+          const actual = subcommandOf(parseIn(checkStart, ['app', '--software']));
+          expect(actual).toEqual({
+            name: 'check-start',
+            options: {},
+            subcommand: { name: 'app', options: { software: true }, positionals: {} },
+          });
+        });
+
+        it('reads a program by its declaration, the subcommands nested', () => {
+          const actual = parse(devCommand, ['run', 'gallery', '--scale=2', 'x']);
+          expect(actual).toEqual({
+            outcome: 'parsed',
+            values: {
+              options: {},
+              subcommand: {
+                name: 'run',
+                options: {},
+                subcommand: {
+                  name: 'gallery',
+                  options: { scale: 2 },
+                  positionals: {},
+                  rest: ['x'],
+                },
+              },
+            },
+          });
+        });
+
+        it("gives the program's help, named by the program", () => {
+          const actual = helpOf(parse(devCommand, ['-h']));
+          expect(firstLine(actual)).toBe('Usage: bin/dev <command> [arguments]');
+        });
+      });
+
+      describe('passed-on words', () => {
+        it('start at the first plain word, after which nothing is read', () => {
+          const words = ['cli', 'data', 'market-data', 'eodhd', 'fetch', '--stocks', 'KO'];
+          const actual = subcommandOf(parseIn(run, words)).subcommand;
+          expect(actual).toEqual({
+            name: 'cli',
+            options: {},
+            positionals: {},
+            rest: ['data', 'market-data', 'eodhd', 'fetch', '--stocks', 'KO'],
+          });
+        });
+
+        it('start after an option and its value', () => {
+          const words = ['--program', 'support-io-tests', 'Class::function'];
+          const actual = subcommandOf(parseIn(testCommand, words));
+          expect(actual).toEqual({
+            name: 'test',
+            options: {
+              program: 'support-io-tests',
+              only: undefined,
+              scales: undefined,
+              visible: false,
+              sanitize: false,
+              full: false,
+            },
+            positionals: {},
+            rest: ['Class::function'],
+          });
+        });
+
+        it('start after --, so that options can go to the program, and a second -- goes on', () => {
+          const words = ['app', '--', '--flag', '--', 'x'];
+          const actual = subcommandOf(parseIn(run, words)).subcommand;
+          expect(actual).toEqual({
+            name: 'app',
+            options: {},
+            positionals: {},
+            rest: ['--flag', '--', 'x'],
+          });
+        });
+
+        it('take an option word for the program after --', () => {
+          const actual = subcommandOf(parseIn(testCommand, ['--', '-input', 'x.qml'])).rest;
+          expect(actual).toEqual(['-input', 'x.qml']);
+        });
+
+        it("include the command's own options after their start", () => {
+          const actual = subcommandOf(parseIn(testCommand, ['Class::function', '--visible']));
+          expect(actual).toMatchObject({
+            options: { visible: false },
+            rest: ['Class::function', '--visible'],
+          });
+        });
+
+        it('may start with - alone, a plain word', () => {
+          const actual = subcommandOf(parseIn(testCommand, ['-', '--full'])).rest;
+          expect(actual).toEqual(['-', '--full']);
+        });
+      });
+
+      describe('positional arguments', () => {
+        it('reads a positional argument with choices', () => {
+          const actual = subcommandOf(parseIn(build, ['--sanitize', 'trading-cli']));
+          expect(actual).toEqual({
+            name: 'build',
+            options: { all: false, sanitize: true },
+            positionals: { target: 'trading-cli' },
+          });
+        });
+
+        it('gives undefined for an optional one not given', () => {
+          const actual = subcommandOf(parseIn(build, [])).positionals.target;
+          expect(actual).toBeUndefined();
+        });
+
+        it('before --, never takes an option word where an argument is due', () => {
+          const pair = {
+            name: 'pair',
+            summary: 'Two words.',
+            description: '',
+            options: { full: { long: 'full', description: 'All of it.' } },
+            arguments: {
+              kind: 'positionals',
+              positionals: [
+                { name: 'first', description: 'One.', value: { kind: 'text' }, required: true },
+                { name: 'second', description: 'Two.', value: { kind: 'text' }, required: true },
+              ],
+            },
+          } as const satisfies Command;
+          const known = errorOf(parseIn(pair, ['a', '--full'])).message;
+          const unknown = errorOf(parseIn(pair, ['a', '--fll'])).message;
+          const dashed = subcommandOf(parseIn(pair, ['a', '--', '--full'])).positionals;
+          expect([firstLine(known), firstLine(unknown), dashed]).toEqual([
+            'Options come before the arguments: --full',
+            'Unknown option: --fll',
+            { first: 'a', second: '--full' },
+          ]);
+        });
+
+        it('ends the options with -- after an argument too', () => {
+          const before = subcommandOf(parseIn(copy, ['--contact=me', '--', 'folder']));
+          const after = subcommandOf(parseIn(build, ['trading-cli', '--']));
+          expect([before.positionals.folder, after.positionals.target]).toEqual([
+            'folder',
+            'trading-cli',
+          ]);
+        });
+
+        it('after --, takes a word that starts with - as an argument', () => {
+          const actual = subcommandOf(parseIn(copy, ['--contact=me', '--', '-x']));
+          expect(actual.positionals.folder).toBe('-x');
+        });
+      });
+
+      describe('help', () => {
+        interface HelpExample {
+          readonly description: string;
+          readonly command: Command;
+          readonly words: readonly string[];
+          readonly expected: string;
+        }
+
+        // The help's first line, which is the usage of the command it is for.
+        const HELP_EXAMPLES: readonly HelpExample[] = [
+          {
+            description: 'gives the help for --help',
+            command: verify,
+            words: ['--help'],
+            expected: 'Usage: bin/dev verify [--kind <kind>] [--skip-gpu] [--full]',
+          },
+          {
+            description: 'gives the help for -h after an option',
+            command: verify,
+            words: ['--kind', 'code', '-h'],
+            expected: 'Usage: bin/dev verify [--kind <kind>] [--skip-gpu] [--full]',
+          },
+          {
+            description: 'gives the help for a help option among the options',
+            command: verify,
+            words: ['--full', '--help', '--skip-gpu'],
+            expected: 'Usage: bin/dev verify [--kind <kind>] [--skip-gpu] [--full]',
+          },
+          {
+            description: 'gives the help before the problems among the options',
+            command: verify,
+            words: ['--bogus', '--kind', 'docs', '--help'],
+            expected: 'Usage: bin/dev verify [--kind <kind>] [--skip-gpu] [--full]',
+          },
+          {
+            description: 'gives the help without a required option',
+            command: copy,
+            words: ['--help'],
+            expected: 'Usage: bin/dev copy [--file <path>] --contact <contact> [folder]',
+          },
+          {
+            description: "gives a subcommand's help",
+            command: run,
+            words: ['cli', '--help'],
+            expected: 'Usage: bin/dev run cli [arguments]',
+          },
+          {
+            description: "gives the parent's help before its subcommand",
+            command: run,
+            words: ['--help'],
+            expected: 'Usage: bin/dev run <program> [arguments]',
+          },
+          {
+            description: "gives the command's help after an argument that does not go on",
+            command: build,
+            words: ['trading-cli', '--help'],
+            expected: 'Usage: bin/dev build [--all] [--sanitize] [target]',
+          },
+          {
+            description: "gives the command's help for -h after a positional argument",
+            command: integrate,
+            words: ['feature-a', '-h'],
+            expected: 'Usage: bin/dev integrate [--no-build] <branch>',
+          },
+        ];
+        for (const { description, command, words, expected } of HELP_EXAMPLES) {
+          it(description, () => {
+            const actual = helpOf(parseIn(command, words));
+            expect(firstLine(actual)).toBe(expected);
+          });
+        }
+
+        it('gives the same help wherever the help option is', () => {
+          const first = helpOf(parseIn(verify, ['--help']));
+          const last = helpOf(parseIn(verify, ['--full', '-h']));
+          expect(last).toBe(first);
+        });
+
+        it('takes a help option after -- as an argument', () => {
+          const actual = subcommandOf(parseIn(integrate, ['--', '-h'])).positionals.branch;
+          expect(actual).toBe('-h');
+        });
+
+        it('leaves a help option among the passed-on words to the program', () => {
+          const plain = subcommandOf(parseIn(run, ['cli', 'data', '--help'])).subcommand;
+          const dashed = subcommandOf(parseIn(run, ['app', '--', '-h'])).subcommand;
+          expect([plain, dashed]).toEqual([
+            { name: 'cli', options: {}, positionals: {}, rest: ['data', '--help'] },
+            { name: 'app', options: {}, positionals: {}, rest: ['-h'] },
+          ]);
+        });
       });
     });
 
-    describe('width', () => {
-      it('wraps the help at the width given', () => {
-        const actual = helpOf(parse(devCommand, ['test', '--help'], 60));
-        expect(actual.split('\n').slice(0, 2)).toEqual([
-          'Usage: bin/dev test [--program <name>]',
-          '                    [--only <part>[,<part>...]]',
-        ]);
-      });
-
-      it("wraps an error's usage at the width given", () => {
-        const actual = errorOf(parse(devCommand, ['test', '--bogus'], 60)).message;
-        expect(actual.split('\n').slice(0, 3)).toEqual([
-          'Unknown option: --bogus',
-          'Usage: bin/dev test [--program <name>]',
-          '                    [--only <part>[,<part>...]]',
-        ]);
-      });
-
-      it('wraps a long list of choices at the width given', () => {
-        const actual = errorOf(parse(devCommand, ['build', 'x'], 30)).message;
-        expect(actual.split('\n').slice(0, 4)).toEqual([
-          'Invalid target: x; the choices:',
-          '  trading-desktop,',
-          '  trading-cli, support-io.',
-          'Usage: bin/dev build [--all]',
-        ]);
-      });
-
+    describe('throws', () => {
       it('throws for a width that is not a positive integer', () => {
         const call = (): void => {
           parse(devCommand, [], 1.5);
         };
         expect(call).toThrow(new Error("'width' must be a positive integer, got 1.5"));
       });
-    });
 
-    describe('subcommands', () => {
-      it('gives the subcommand and its own values', () => {
-        const actual = subcommandOf(parseIn(checkStart, ['app', '--software']));
-        expect(actual).toEqual({
-          name: 'check-start',
-          options: {},
-          subcommand: { name: 'app', options: { software: true }, positionals: {} },
-        });
-      });
-
-      it('reads a program by its declaration, the subcommands nested', () => {
-        const actual = parse(devCommand, ['run', 'gallery', '--scale=2', 'x']);
-        expect(actual).toEqual({
-          outcome: 'parsed',
-          values: {
-            options: {},
-            subcommand: {
-              name: 'run',
-              options: {},
-              subcommand: { name: 'gallery', options: { scale: 2 }, positionals: {}, rest: ['x'] },
-            },
-          },
-        });
-      });
-
-      it("gives the program's help, named by the program", () => {
-        const actual = helpOf(parse(devCommand, ['-h']));
-        expect(firstLine(actual)).toBe('Usage: bin/dev <command> [arguments]');
-      });
-    });
-
-    describe('passed-on words', () => {
-      it('start at the first plain word, after which nothing is read', () => {
-        const words = ['cli', 'data', 'market-data', 'eodhd', 'fetch', '--stocks', 'KO'];
-        const actual = subcommandOf(parseIn(run, words)).subcommand;
-        expect(actual).toEqual({
-          name: 'cli',
-          options: {},
-          positionals: {},
-          rest: ['data', 'market-data', 'eodhd', 'fetch', '--stocks', 'KO'],
-        });
-      });
-
-      it('start after an option and its value', () => {
-        const words = ['--program', 'support-io-tests', 'Class::function'];
-        const actual = subcommandOf(parseIn(testCommand, words));
-        expect(actual).toEqual({
-          name: 'test',
-          options: {
-            program: 'support-io-tests',
-            only: undefined,
-            scales: undefined,
-            visible: false,
-            sanitize: false,
-            full: false,
-          },
-          positionals: {},
-          rest: ['Class::function'],
-        });
-      });
-
-      it('start after --, so that options can go to the program, and a second -- goes on', () => {
-        const words = ['app', '--', '--flag', '--', 'x'];
-        const actual = subcommandOf(parseIn(run, words)).subcommand;
-        expect(actual).toEqual({
-          name: 'app',
-          options: {},
-          positionals: {},
-          rest: ['--flag', '--', 'x'],
-        });
-      });
-
-      it('take an option word for the program after --', () => {
-        const actual = subcommandOf(parseIn(testCommand, ['--', '-input', 'x.qml'])).rest;
-        expect(actual).toEqual(['-input', 'x.qml']);
-      });
-
-      it("include the command's own options after their start", () => {
-        const actual = subcommandOf(parseIn(testCommand, ['Class::function', '--visible']));
-        expect(actual).toMatchObject({
-          options: { visible: false },
-          rest: ['Class::function', '--visible'],
-        });
-      });
-
-      it('may start with - alone, a plain word', () => {
-        const actual = subcommandOf(parseIn(testCommand, ['-', '--full'])).rest;
-        expect(actual).toEqual(['-', '--full']);
-      });
-    });
-
-    describe('positional arguments', () => {
-      it('reads a positional argument with choices', () => {
-        const actual = subcommandOf(parseIn(build, ['--sanitize', 'trading-cli']));
-        expect(actual).toEqual({
-          name: 'build',
-          options: { all: false, sanitize: true },
-          positionals: { target: 'trading-cli' },
-        });
-      });
-
-      it('gives undefined for an optional one not given', () => {
-        const actual = subcommandOf(parseIn(build, [])).positionals.target;
-        expect(actual).toBeUndefined();
-      });
-
-      it('before --, never takes an option word where an argument is due', () => {
-        const pair = {
-          name: 'pair',
-          summary: 'Two words.',
-          description: '',
-          options: { full: { long: 'full', description: 'All of it.' } },
-          arguments: {
-            kind: 'positionals',
-            positionals: [
-              { name: 'first', description: 'One.', value: { kind: 'text' }, required: true },
-              { name: 'second', description: 'Two.', value: { kind: 'text' }, required: true },
-            ],
-          },
-        } as const satisfies Command;
-        const known = errorOf(parseIn(pair, ['a', '--full'])).message;
-        const unknown = errorOf(parseIn(pair, ['a', '--fll'])).message;
-        const dashed = subcommandOf(parseIn(pair, ['a', '--', '--full'])).positionals;
-        expect([firstLine(known), firstLine(unknown), dashed]).toEqual([
-          'Options come before the arguments: --full',
-          'Unknown option: --fll',
-          { first: 'a', second: '--full' },
-        ]);
-      });
-
-      it('ends the options with -- after an argument too', () => {
-        const before = subcommandOf(parseIn(copy, ['--contact=me', '--', 'folder']));
-        const after = subcommandOf(parseIn(build, ['trading-cli', '--']));
-        expect([before.positionals.folder, after.positionals.target]).toEqual([
-          'folder',
-          'trading-cli',
-        ]);
-      });
-
-      it('after --, takes a word that starts with - as an argument', () => {
-        const actual = subcommandOf(parseIn(copy, ['--contact=me', '--', '-x']));
-        expect(actual.positionals.folder).toBe('-x');
-      });
-    });
-
-    describe('help', () => {
-      interface HelpExample {
-        readonly description: string;
-        readonly command: Command;
-        readonly words: readonly string[];
-        readonly expected: string;
-      }
-
-      // The help's first line, which is the usage of the command it is for.
-      const HELP_EXAMPLES: readonly HelpExample[] = [
-        {
-          description: 'gives the help for --help',
-          command: verify,
-          words: ['--help'],
-          expected: 'Usage: bin/dev verify [--kind <kind>] [--skip-gpu] [--full]',
-        },
-        {
-          description: 'gives the help for -h after an option',
-          command: verify,
-          words: ['--kind', 'code', '-h'],
-          expected: 'Usage: bin/dev verify [--kind <kind>] [--skip-gpu] [--full]',
-        },
-        {
-          description: 'gives the help for a help option among the options',
-          command: verify,
-          words: ['--full', '--help', '--skip-gpu'],
-          expected: 'Usage: bin/dev verify [--kind <kind>] [--skip-gpu] [--full]',
-        },
-        {
-          description: 'gives the help before the problems among the options',
-          command: verify,
-          words: ['--bogus', '--kind', 'docs', '--help'],
-          expected: 'Usage: bin/dev verify [--kind <kind>] [--skip-gpu] [--full]',
-        },
-        {
-          description: 'gives the help without a required option',
-          command: copy,
-          words: ['--help'],
-          expected: 'Usage: bin/dev copy [--file <path>] --contact <contact> [folder]',
-        },
-        {
-          description: "gives a subcommand's help",
-          command: run,
-          words: ['cli', '--help'],
-          expected: 'Usage: bin/dev run cli [arguments]',
-        },
-        {
-          description: "gives the parent's help before its subcommand",
-          command: run,
-          words: ['--help'],
-          expected: 'Usage: bin/dev run <program> [arguments]',
-        },
-        {
-          description: "gives the command's help after an argument that does not go on",
-          command: build,
-          words: ['trading-cli', '--help'],
-          expected: 'Usage: bin/dev build [--all] [--sanitize] [target]',
-        },
-        {
-          description: "gives the command's help for -h after a positional argument",
-          command: integrate,
-          words: ['feature-a', '-h'],
-          expected: 'Usage: bin/dev integrate [--no-build] <branch>',
-        },
-      ];
-      for (const { description, command, words, expected } of HELP_EXAMPLES) {
-        it(description, () => {
-          const actual = helpOf(parseIn(command, words));
-          expect(firstLine(actual)).toBe(expected);
-        });
-      }
-
-      it('gives the same help wherever the help option is', () => {
-        const first = helpOf(parseIn(verify, ['--help']));
-        const last = helpOf(parseIn(verify, ['--full', '-h']));
-        expect(last).toBe(first);
-      });
-
-      it('takes a help option after -- as an argument', () => {
-        const actual = subcommandOf(parseIn(integrate, ['--', '-h'])).positionals.branch;
-        expect(actual).toBe('-h');
-      });
-
-      it('leaves a help option among the passed-on words to the program', () => {
-        const plain = subcommandOf(parseIn(run, ['cli', 'data', '--help'])).subcommand;
-        const dashed = subcommandOf(parseIn(run, ['app', '--', '-h'])).subcommand;
-        expect([plain, dashed]).toEqual([
-          { name: 'cli', options: {}, positionals: {}, rest: ['data', '--help'] },
-          { name: 'app', options: {}, positionals: {}, rest: ['-h'] },
-        ]);
-      });
-    });
-
-    describe('throws', () => {
       it('rejects a command that is not a declaration', () => {
         const call = (): void => {
           const command: unknown = undefined;

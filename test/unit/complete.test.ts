@@ -29,293 +29,301 @@ function runExamples(examples: readonly Example[]): void {
 
 describe('complete', () => {
   describe('complete()', () => {
-    describe('commands and subcommands', () => {
-      runExamples([
-        {
-          description: 'offers the commands that start with the word',
-          input: ['c'],
-          expected: ['check-start', 'copy'],
-        },
-        { description: 'offers a whole command', input: ['verify'], expected: ['verify'] },
-        { description: 'offers nothing for an unknown start', input: ['x'], expected: [] },
-        {
-          description: 'offers the commands, without the options, for an empty word',
-          input: [''],
-          expected: ['verify', 'test', 'run', 'check-start', 'build', 'integrate', 'copy'],
-        },
-        { description: 'leaves out a hidden command', input: ['s'], expected: [] },
-        {
-          description: 'reads a hidden command given by its name',
-          input: ['secret', '-'],
-          expected: ['--help'],
-        },
-        {
-          description: "offers a command's subcommands for an empty word",
-          input: ['run', ''],
-          expected: ['app', 'gallery', 'cli'],
-        },
-        {
-          description: 'offers the subcommands that start with the word',
-          input: ['run', 'g'],
-          expected: ['gallery'],
-        },
-        {
-          description: 'offers nothing for an empty word after a subcommand without arguments',
-          input: ['check-start', 'app', ''],
-          expected: [],
-        },
-        {
-          description: "offers a subcommand's options once the word starts with -",
-          input: ['check-start', 'app', '-'],
-          expected: ['--software', '--help'],
-        },
-      ]);
-    });
+    describe('valid', () => {
+      describe('commands and subcommands', () => {
+        const EXAMPLES: readonly Example[] = [
+          {
+            description: 'offers the commands that start with the word',
+            input: ['c'],
+            expected: ['check-start', 'copy'],
+          },
+          { description: 'offers a whole command', input: ['verify'], expected: ['verify'] },
+          { description: 'offers nothing for an unknown start', input: ['x'], expected: [] },
+          {
+            description: 'offers the commands, without the options, for an empty word',
+            input: [''],
+            expected: ['verify', 'test', 'run', 'check-start', 'build', 'integrate', 'copy'],
+          },
+          { description: 'leaves out a hidden command', input: ['s'], expected: [] },
+          {
+            description: 'reads a hidden command given by its name',
+            input: ['secret', '-'],
+            expected: ['--help'],
+          },
+          {
+            description: "offers a command's subcommands for an empty word",
+            input: ['run', ''],
+            expected: ['app', 'gallery', 'cli'],
+          },
+          {
+            description: 'offers the subcommands that start with the word',
+            input: ['run', 'g'],
+            expected: ['gallery'],
+          },
+          {
+            description: 'offers nothing for an empty word after a subcommand without arguments',
+            input: ['check-start', 'app', ''],
+            expected: [],
+          },
+          {
+            description: "offers a subcommand's options once the word starts with -",
+            input: ['check-start', 'app', '-'],
+            expected: ['--software', '--help'],
+          },
+        ];
+        runExamples(EXAMPLES);
+      });
 
-    describe('options', () => {
-      runExamples([
-        {
-          description: 'offers flags whole and options with values ending in =',
-          input: ['verify', '--'],
-          expected: ['--kind=', '--skip-gpu', '--full', '--help'],
-        },
-        {
-          description: 'offers the options that start with the word',
-          input: ['verify', '--k'],
-          expected: ['--kind='],
-        },
-        {
-          description: 'offers the options for a lone -',
-          input: ['verify', '-'],
-          expected: ['--kind=', '--skip-gpu', '--full', '--help'],
-        },
-        {
-          description: 'leaves out a flag already given',
-          input: ['verify', '--full', '--'],
-          expected: ['--kind=', '--skip-gpu', '--help'],
-        },
-        {
-          description: 'leaves out an option with a value already given',
-          input: ['verify', '--kind=code', '--'],
-          expected: ['--skip-gpu', '--full', '--help'],
-        },
-        {
-          description: 'offers no value for an option already given',
-          input: ['verify', '--kind=code', '--kind='],
-          expected: [],
-        },
-        {
-          description: 'offers a path option without =',
-          input: ['copy', '--f'],
-          expected: ['--file'],
-        },
-        {
-          description: "asks for file names for a path option's value as a word of its own",
-          input: ['copy', '--file', ''],
-          expected: 'files',
-        },
-        {
-          description: "offers nothing for a path option's value after =",
-          input: ['copy', '--file=sr'],
-          expected: [],
-        },
-        {
-          description: "offers a subcommand's options after it",
-          input: ['run', 'gallery', '--'],
-          expected: ['--scale=', '--help'],
-        },
-      ]);
-    });
+      describe('options', () => {
+        const EXAMPLES: readonly Example[] = [
+          {
+            description: 'offers flags whole and options with values ending in =',
+            input: ['verify', '--'],
+            expected: ['--kind=', '--skip-gpu', '--full', '--help'],
+          },
+          {
+            description: 'offers the options that start with the word',
+            input: ['verify', '--k'],
+            expected: ['--kind='],
+          },
+          {
+            description: 'offers the options for a lone -',
+            input: ['verify', '-'],
+            expected: ['--kind=', '--skip-gpu', '--full', '--help'],
+          },
+          {
+            description: 'leaves out a flag already given',
+            input: ['verify', '--full', '--'],
+            expected: ['--kind=', '--skip-gpu', '--help'],
+          },
+          {
+            description: 'leaves out an option with a value already given',
+            input: ['verify', '--kind=code', '--'],
+            expected: ['--skip-gpu', '--full', '--help'],
+          },
+          {
+            description: 'offers no value for an option already given',
+            input: ['verify', '--kind=code', '--kind='],
+            expected: [],
+          },
+          {
+            description: 'offers a path option without =',
+            input: ['copy', '--f'],
+            expected: ['--file'],
+          },
+          {
+            description: "asks for file names for a path option's value as a word of its own",
+            input: ['copy', '--file', ''],
+            expected: 'files',
+          },
+          {
+            description: "offers nothing for a path option's value after =",
+            input: ['copy', '--file=sr'],
+            expected: [],
+          },
+          {
+            description: "offers a subcommand's options after it",
+            input: ['run', 'gallery', '--'],
+            expected: ['--scale=', '--help'],
+          },
+        ];
+        runExamples(EXAMPLES);
+      });
 
-    describe('values', () => {
-      runExamples([
-        {
-          description: 'offers the choices of a value after =, whole',
-          input: ['verify', '--kind=co'],
-          expected: ['--kind=code'],
-        },
-        {
-          description: 'offers all choices after an empty =',
-          input: ['verify', '--kind='],
-          expected: ['--kind=markdown', '--kind=tooling', '--kind=code'],
-        },
-        {
-          description: 'offers the choices of a value as the next word',
-          input: ['verify', '--kind', 't'],
-          expected: ['tooling'],
-        },
-        {
-          description: 'offers all choices for an empty next word',
-          input: ['verify', '--kind', ''],
-          expected: ['markdown', 'tooling', 'code'],
-        },
-        {
-          description: "offers a list's next choice, without those it has",
-          input: ['test', '--only', 'unit,'],
-          expected: ['unit,quick', 'unit,gpu'],
-        },
-        {
-          description: "offers a list's next choice after =",
-          input: ['test', '--only=unit,g'],
-          expected: ['--only=unit,gpu'],
-        },
-        {
-          description: "offers a list's first choice",
-          input: ['test', '--only', 'q'],
-          expected: ['quick'],
-        },
-        {
-          description: 'offers the suggestions of a free value that start with the word',
-          input: ['integrate', 'feature-'],
-          expected: ['feature-a', 'feature-b'],
-        },
-        {
-          description: 'offers the asynchronous suggestions for an empty word',
-          input: ['integrate', '--no-build', ''],
-          expected: ['master', 'feature-a', 'feature-b'],
-        },
-        {
-          description: 'offers nothing for a free value without suggestions',
-          input: ['copy', '--contact', ''],
-          expected: [],
-        },
-        {
-          description: 'offers nothing for a number',
-          input: ['run', 'gallery', '--scale', ''],
-          expected: [],
-        },
-      ]);
-    });
+      describe('values', () => {
+        const EXAMPLES: readonly Example[] = [
+          {
+            description: 'offers the choices of a value after =, whole',
+            input: ['verify', '--kind=co'],
+            expected: ['--kind=code'],
+          },
+          {
+            description: 'offers all choices after an empty =',
+            input: ['verify', '--kind='],
+            expected: ['--kind=markdown', '--kind=tooling', '--kind=code'],
+          },
+          {
+            description: 'offers the choices of a value as the next word',
+            input: ['verify', '--kind', 't'],
+            expected: ['tooling'],
+          },
+          {
+            description: 'offers all choices for an empty next word',
+            input: ['verify', '--kind', ''],
+            expected: ['markdown', 'tooling', 'code'],
+          },
+          {
+            description: "offers a list's next choice, without those it has",
+            input: ['test', '--only', 'unit,'],
+            expected: ['unit,quick', 'unit,gpu'],
+          },
+          {
+            description: "offers a list's next choice after =",
+            input: ['test', '--only=unit,g'],
+            expected: ['--only=unit,gpu'],
+          },
+          {
+            description: "offers a list's first choice",
+            input: ['test', '--only', 'q'],
+            expected: ['quick'],
+          },
+          {
+            description: 'offers the suggestions of a free value that start with the word',
+            input: ['integrate', 'feature-'],
+            expected: ['feature-a', 'feature-b'],
+          },
+          {
+            description: 'offers the asynchronous suggestions for an empty word',
+            input: ['integrate', '--no-build', ''],
+            expected: ['master', 'feature-a', 'feature-b'],
+          },
+          {
+            description: 'offers nothing for a free value without suggestions',
+            input: ['copy', '--contact', ''],
+            expected: [],
+          },
+          {
+            description: 'offers nothing for a number',
+            input: ['run', 'gallery', '--scale', ''],
+            expected: [],
+          },
+        ];
+        runExamples(EXAMPLES);
+      });
 
-    describe('positional arguments', () => {
-      runExamples([
-        {
-          description: 'offers the choices of a positional argument that start with the word',
-          input: ['build', 'trading-'],
-          expected: ['trading-desktop', 'trading-cli'],
-        },
-        {
-          description: 'offers the choices, without the options, for an empty word',
-          input: ['build', ''],
-          expected: ['trading-desktop', 'trading-cli', 'support-io'],
-        },
-        {
-          description: 'offers the options before the arguments once the word starts with -',
-          input: ['build', '-'],
-          expected: ['--all', '--sanitize', '--help'],
-        },
-        {
-          description: 'asks for file names for an empty path argument',
-          input: ['copy', '--contact', 'me', ''],
-          expected: 'files',
-        },
-        {
-          description: 'asks for file names for a started path argument',
-          input: ['copy', '--contact', 'me', 'sr'],
-          expected: 'files',
-        },
-        {
-          description: 'offers nothing after the last argument',
-          input: ['build', 'trading-cli', ''],
-          expected: [],
-        },
-        {
-          description: 'offers no option after an argument',
-          input: ['build', 'trading-cli', '--'],
-          expected: [],
-        },
-        {
-          description: 'offers nothing for a word that starts with - after --',
-          input: ['build', '--', '-'],
-          expected: [],
-        },
-        {
-          description: 'offers the choices of an argument after --',
-          input: ['build', '--', 'support'],
-          expected: ['support-io'],
-        },
-      ]);
-    });
+      describe('positional arguments', () => {
+        const EXAMPLES: readonly Example[] = [
+          {
+            description: 'offers the choices of a positional argument that start with the word',
+            input: ['build', 'trading-'],
+            expected: ['trading-desktop', 'trading-cli'],
+          },
+          {
+            description: 'offers the choices, without the options, for an empty word',
+            input: ['build', ''],
+            expected: ['trading-desktop', 'trading-cli', 'support-io'],
+          },
+          {
+            description: 'offers the options before the arguments once the word starts with -',
+            input: ['build', '-'],
+            expected: ['--all', '--sanitize', '--help'],
+          },
+          {
+            description: 'asks for file names for an empty path argument',
+            input: ['copy', '--contact', 'me', ''],
+            expected: 'files',
+          },
+          {
+            description: 'asks for file names for a started path argument',
+            input: ['copy', '--contact', 'me', 'sr'],
+            expected: 'files',
+          },
+          {
+            description: 'offers nothing after the last argument',
+            input: ['build', 'trading-cli', ''],
+            expected: [],
+          },
+          {
+            description: 'offers no option after an argument',
+            input: ['build', 'trading-cli', '--'],
+            expected: [],
+          },
+          {
+            description: 'offers nothing for a word that starts with - after --',
+            input: ['build', '--', '-'],
+            expected: [],
+          },
+          {
+            description: 'offers the choices of an argument after --',
+            input: ['build', '--', 'support'],
+            expected: ['support-io'],
+          },
+        ];
+        runExamples(EXAMPLES);
+      });
 
-    describe('passed-on words', () => {
-      runExamples([
-        {
-          description: 'leaves an empty word to the program',
-          input: ['run', 'cli', ''],
-          expected: [],
-        },
-        {
-          description: 'offers the help option before the passed-on words',
-          input: ['run', 'cli', '-'],
-          expected: ['--help'],
-        },
-        {
-          description: 'offers nothing after the first plain word',
-          input: ['run', 'cli', 'data', ''],
-          expected: [],
-        },
-        {
-          description: 'offers no option after the first plain word',
-          input: ['run', 'cli', 'data', '--'],
-          expected: [],
-        },
-        {
-          description: 'offers no option after the passed-on words begin after an option',
-          input: ['test', '--program', 'support-io-tests', 'Class', '--'],
-          expected: [],
-        },
-        {
-          description: 'offers nothing after --',
-          input: ['run', 'app', '--', ''],
-          expected: [],
-        },
-        {
-          description: 'offers no option after --',
-          input: ['run', 'app', '--', '--'],
-          expected: [],
-        },
-        {
-          description: 'offers nothing for an empty word where the passed-on words may begin',
-          input: ['test', '--full', ''],
-          expected: [],
-        },
-        {
-          description: 'offers the options left where the passed-on words may begin, after -',
-          input: ['test', '--full', '-'],
-          expected: ['--program=', '--only=', '--scales=', '--visible', '--sanitize', '--help'],
-        },
-      ]);
-    });
+      describe('passed-on words', () => {
+        const EXAMPLES: readonly Example[] = [
+          {
+            description: 'leaves an empty word to the program',
+            input: ['run', 'cli', ''],
+            expected: [],
+          },
+          {
+            description: 'offers the help option before the passed-on words',
+            input: ['run', 'cli', '-'],
+            expected: ['--help'],
+          },
+          {
+            description: 'offers nothing after the first plain word',
+            input: ['run', 'cli', 'data', ''],
+            expected: [],
+          },
+          {
+            description: 'offers no option after the first plain word',
+            input: ['run', 'cli', 'data', '--'],
+            expected: [],
+          },
+          {
+            description: 'offers no option after the passed-on words begin after an option',
+            input: ['test', '--program', 'support-io-tests', 'Class', '--'],
+            expected: [],
+          },
+          {
+            description: 'offers nothing after --',
+            input: ['run', 'app', '--', ''],
+            expected: [],
+          },
+          {
+            description: 'offers no option after --',
+            input: ['run', 'app', '--', '--'],
+            expected: [],
+          },
+          {
+            description: 'offers nothing for an empty word where the passed-on words may begin',
+            input: ['test', '--full', ''],
+            expected: [],
+          },
+          {
+            description: 'offers the options left where the passed-on words may begin, after -',
+            input: ['test', '--full', '-'],
+            expected: ['--program=', '--only=', '--scales=', '--visible', '--sanitize', '--help'],
+          },
+        ];
+        runExamples(EXAMPLES);
+      });
 
-    describe('after a problem', () => {
-      runExamples([
-        {
-          description: 'offers nothing after an unknown option',
-          input: ['verify', '--bogus', '--'],
-          expected: [],
-        },
-        {
-          description: 'offers nothing after an unknown subcommand',
-          input: ['run', 'tui', ''],
-          expected: [],
-        },
-        {
-          description: 'offers nothing after an unknown command',
-          input: ['nope', ''],
-          expected: [],
-        },
-        {
-          description: 'offers nothing after an option given twice',
-          input: ['verify', '--full', '--full', ''],
-          expected: [],
-        },
-      ]);
-    });
+      describe('after a problem', () => {
+        const EXAMPLES: readonly Example[] = [
+          {
+            description: 'offers nothing after an unknown option',
+            input: ['verify', '--bogus', '--'],
+            expected: [],
+          },
+          {
+            description: 'offers nothing after an unknown subcommand',
+            input: ['run', 'tui', ''],
+            expected: [],
+          },
+          {
+            description: 'offers nothing after an unknown command',
+            input: ['nope', ''],
+            expected: [],
+          },
+          {
+            description: 'offers nothing after an option given twice',
+            input: ['verify', '--full', '--full', ''],
+            expected: [],
+          },
+        ];
+        runExamples(EXAMPLES);
+      });
 
-    describe('no words', () => {
-      it('completes an empty word', async () => {
-        const actual = await complete(devCommand, []);
-        expect(actual).toEqual(await complete(devCommand, ['']));
+      describe('no words', () => {
+        it('completes an empty word', async () => {
+          const actual = await complete(devCommand, []);
+          expect(actual).toEqual(await complete(devCommand, ['']));
+        });
       });
     });
 
