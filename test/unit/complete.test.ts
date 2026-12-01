@@ -320,22 +320,22 @@ describe('complete', () => {
     });
 
     describe('throws', () => {
-      it('rejects a command that is not a declaration', async () => {
+      it('throws at once for a command that is not a declaration', () => {
         const command: unknown = { name: 'bin/dev' };
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-        const call = complete(command as Command, []);
-        await expect(call).rejects.toThrow(
-          new Error("'command.summary' must be a string, got undefined"),
-        );
+        const call = (): void => {
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+          void complete(command as Command, []);
+        };
+        expect(call).toThrow(new Error("'command.summary' must be a string, got undefined"));
       });
 
-      it('rejects words that are not an array', async () => {
+      it('throws at once for words that are not an array', () => {
         const words: unknown = 'verify';
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-        const call = complete(devCommand, words as readonly string[]);
-        await expect(call).rejects.toThrow(
-          new Error(`'words' must be an array of strings, got "verify"`),
-        );
+        const call = (): void => {
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+          void complete(devCommand, words as readonly string[]);
+        };
+        expect(call).toThrow(new Error(`'words' must be an array of strings, got "verify"`));
       });
 
       it('rejects when a suggestion source rejects', async () => {

@@ -1,3 +1,6 @@
+// Each test that checks whether a call throws wraps it in a local `call`, even when it captures nothing.
+// oxlint-disable unicorn/consistent-function-scoping
+
 import { describe, expect, it } from 'vitest';
 
 import { read } from '../../src/read';
@@ -98,28 +101,52 @@ describe('read', () => {
     });
 
     describe('throws', () => {
-      it('rejects a program that is not a declaration', async () => {
+      it('throws at once for a program that is not a declaration', () => {
         const program: unknown = 'bin/dev';
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-        const call = read(program as Command, []);
-        await expect(call).rejects.toThrow(
-          new Error(`'program' must be a command declaration, got "bin/dev"`),
-        );
+        const call = (): void => {
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+          void read(program as Command, []);
+        };
+        expect(call).toThrow(new Error(`'program' must be a command declaration, got "bin/dev"`));
       });
 
-      it('rejects words that are not strings', async () => {
+      it('throws at once for words that are not strings', () => {
         const words: unknown = [undefined];
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-        const call = read(devCommand, words as readonly string[]);
-        await expect(call).rejects.toThrow(
-          new Error("'words' must be an array of strings, got [null]"),
-        );
+        const call = (): void => {
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+          void read(devCommand, words as readonly string[]);
+        };
+        expect(call).toThrow(new Error("'words' must be an array of strings, got [null]"));
       });
 
-      it('rejects a width that is not a positive integer', async () => {
-        await expect(read(devCommand, [], -1)).rejects.toThrow(
-          new Error("'width' must be a positive integer, got -1"),
-        );
+      it('throws at once for a width that is not a positive integer', () => {
+        const call = (): void => {
+          void read(devCommand, [], -1);
+        };
+        expect(call).toThrow(new Error("'width' must be a positive integer, got -1"));
+      });
+
+      it('rejects when a suggestion source rejects', async () => {
+        const failing = {
+          ...devCommand,
+          arguments: {
+            kind: 'positionals',
+            positionals: [
+              {
+                name: 'branch',
+                description: 'A branch.',
+                value: {
+                  kind: 'text',
+                  suggestions: (): readonly string[] => {
+                    throw new Error('no Git');
+                  },
+                },
+                required: true,
+              },
+            ],
+          },
+        } as const satisfies Command;
+        await expect(read(failing, ['__complete', ''])).rejects.toThrow(new Error('no Git'));
       });
     });
   });

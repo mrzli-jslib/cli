@@ -17,8 +17,8 @@ const COMPLETE_REQUEST = '__complete';
  * request: the rest are the words after the program's name, the last one
  * being typed. `read` completes them as `complete` does and gives the text to
  * print, as `completionOutput` formats it. Otherwise, it reads the words as
- * `parse` does. A program cannot declare a command named `__complete`, because
- * `read` takes that word as the request.
+ * `parse` does. A program must not declare a command named `__complete`,
+ * because `read` takes that first word as the request.
  *
  * @param program The program's declaration, written `as const` so that the
  * values are typed from it.
@@ -30,15 +30,15 @@ const COMPLETE_REQUEST = '__complete';
  * the error to the standard error and end with its exit code (`'error'`), or
  * print the completion text to the standard output (`'completion'`). It is a
  * promise because a text value's suggestions may be looked up asynchronously.
- * @throws {Error} When `program` is not a command declaration, `words` is not
- * an array of strings, or `width` is not a positive integer. The message names
- * the part that does not fit. The promise rejects when a suggestion source
- * throws or rejects.
+ * @throws {Error} At once, before a promise is returned, when `program` is not
+ * a command declaration, `words` is not an array of strings, or `width` is not
+ * a positive integer. The message names the part that does not fit. The
+ * promise rejects when a suggestion source throws or rejects.
  * @example
  * const result = await read(program, ['__complete', 'ver']);
  * // { outcome: 'completion', text: 'words\nverify\n' }
  */
-export async function read<const TCommand extends Command>(
+export function read<const TCommand extends Command>(
   program: TCommand,
   words: readonly string[],
   width: number = DEFAULT_WIDTH,
@@ -48,8 +48,10 @@ export async function read<const TCommand extends Command>(
   checkWidth(width, 'width');
   const [first, ...rest] = words;
   if (first === COMPLETE_REQUEST) {
-    const completion = await completeWords(program, rest);
-    return { outcome: 'completion', text: formatCompletion(completion) };
+    return completeWords(program, rest).then((completion): ReadResult<TCommand> => ({
+      outcome: 'completion',
+      text: formatCompletion(completion),
+    }));
   }
-  return parseWords(program, words, width);
+  return Promise.resolve(parseWords(program, words, width));
 }

@@ -32,17 +32,18 @@ const FILES: Completion = { kind: 'files' };
  * No words means an empty word being typed.
  * @returns The completion. It is a promise, because a text value's
  * suggestions may be looked up asynchronously.
- * @throws {Error} When `command` is not a command declaration, or `words` is
- * not an array of strings. The message names the part that does not fit. The
- * promise rejects when a suggestion source throws or rejects.
+ * @throws {Error} At once, before a promise is returned, when `command` is not
+ * a command declaration, or `words` is not an array of strings. The message
+ * names the part that does not fit. The promise rejects when a suggestion
+ * source throws or rejects.
  * @example
  * await complete(program, ['verify', '--kind=co']);
  * // { kind: 'words', words: ['--kind=code'] }
  */
-export async function complete(command: Command, words: readonly string[]): Promise<Completion> {
+export function complete(command: Command, words: readonly string[]): Promise<Completion> {
   checkCommand(command, 'command');
   checkStrings(words, 'words');
-  return await completeWords(command, words);
+  return completeWords(command, words);
 }
 
 /**
