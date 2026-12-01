@@ -98,10 +98,10 @@ export type SubcommandValues<TCommand> = TCommand extends Command
  * the names the declaration gives them, and either `subcommand`, the values of
  * the subcommand given, or `positionals`, by their names, and `rest`, when the
  * command passes words on, typed as holding at least one when they are
- * required. A flag is `true` when given. A repeating positional
- * argument is an array of its values, empty when none is given, and typed as
- * holding at least one when it is required. Any other option or positional
- * argument is `undefined` when not given, unless it is required.
+ * required. A flag is `true` when given. A repeating positional argument is
+ * an array of its values, empty when none is given, and typed as holding at
+ * least one when it is required. Any other option or positional argument is
+ * `undefined` when not given, unless it is required.
  *
  * @example
  * type BuildValues = Values<typeof build>;

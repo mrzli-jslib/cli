@@ -200,9 +200,9 @@ describe('usage', () => {
             '  [<unit>...]       A unit to test.',
             '  [pytest options]  The options of pytest. They start after --, as the last',
             '                    positional argument takes every plain word before it. The',
-            '                    positional arguments not given before -- stay unset, or',
-            '                    missing if required. They go on as they are, -- and the',
-            "                    command's options included.",
+            '                    positional arguments not given before -- stay unset or',
+            '                    empty, or missing if required. They go on as they are, --',
+            "                    and the command's options included.",
           ].join('\n'),
         );
       });

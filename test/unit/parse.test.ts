@@ -707,6 +707,13 @@ describe('parse', () => {
             ],
           },
         } as const satisfies Command;
+        const requiredUnitTest = {
+          ...unitTest,
+          arguments: {
+            ...unitTest.arguments,
+            positionals: [{ ...unitTest.arguments.positionals[0], required: true }],
+          },
+        } as const satisfies Command;
 
         it('reads each word after the positional arguments before it as a value', () => {
           const words = ['origin', 'feature-a', 'feature-b'];
@@ -805,6 +812,12 @@ describe('parse', () => {
             command: push,
             words: ['origin', '--force'],
             expected: 'No branch given.',
+          },
+          {
+            description: 'needs a value for a required one before -- that starts passed-on words',
+            command: requiredUnitTest,
+            words: ['--', 'core'],
+            expected: 'No unit given.',
           },
           {
             description: 'reads an option word before -- as an option of the command',

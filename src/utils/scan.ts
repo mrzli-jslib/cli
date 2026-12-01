@@ -95,8 +95,13 @@ export function nextPositional(
   positionals: readonly Positional[],
   given: number,
 ): Positional | undefined {
-  const last = positionals.at(-1);
-  return positionals[given] ?? (last?.repeating ? last : undefined);
+  return positionals[given] ?? (repeatsLast(positionals) ? positionals.at(-1) : undefined);
+}
+
+// Whether the last positional argument repeats, so that it takes every plain
+// word left.
+export function repeatsLast(positionals: readonly Positional[]): boolean {
+  return positionals.at(-1)?.repeating === true;
 }
 
 // Whether a command with positional arguments has them all, so that its next

@@ -28,11 +28,11 @@ const FILES: Completion = { kind: 'files' };
  * Completes a half-typed line by a command's declaration. The words before
  * the last are read as `parse` reads them. The last is the word being typed,
  * which may be empty. Completion offers the whole words that can replace it:
- * the subcommands, leaving out hidden ones, or the values of the next
- * positional argument, for each word of a repeating one, or of an option.
- * Once the word starts with `-`, while the command's options may still come,
- * before `--` and the passed-on words, it offers the options instead, in their
- * long form, with `--help`, leaving out those already given. An option with a
+ * the subcommands, leaving out hidden ones, or the values of an option or of
+ * the next positional argument, for each word of a repeating one. Once the
+ * word starts with `-`, while the command's options may still come, before
+ * `--` and the passed-on words, it offers the options instead, in their long
+ * form, with `--help`, leaving out those already given. An option with a
  * value is offered as `--name=`, except a path option. A list of choices
  * completes its last choice. A path asks the shell for file names. Completion
  * offers nothing after a problem with the words, such as an unknown option,

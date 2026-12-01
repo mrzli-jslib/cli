@@ -1,7 +1,7 @@
 import type { Command, Option, Positional, Rest } from './types/declaration';
 import { checkCommand, checkStrings, checkWidth } from './utils/check';
 import { DEFAULT_WIDTH } from './utils/defaults';
-import { HELP_LONG, HELP_SHORT, optionName } from './utils/scan';
+import { HELP_LONG, HELP_SHORT, optionName, repeatsLast } from './utils/scan';
 import { wrapWords } from './utils/wrap';
 
 // The usage texts a declaration gives: the short usage, which an error
@@ -28,7 +28,7 @@ const REST_AFTER_POSITIONALS_RULE =
   "They go on as they are, -- and the command's options included.";
 const REST_AFTER_REPEATING_RULE =
   'They start after --, as the last positional argument takes every plain word before it. ' +
-  'The positional arguments not given before -- stay unset, or missing if required. ' +
+  'The positional arguments not given before -- stay unset or empty, or missing if required. ' +
   "They go on as they are, -- and the command's options included.";
 
 const HELP_OPTION: Option = {
@@ -212,7 +212,7 @@ function restRule(positionals: readonly Positional[]): string {
   if (positionals.length === 0) {
     return REST_RULE;
   }
-  return positionals.at(-1)?.repeating ? REST_AFTER_REPEATING_RULE : REST_AFTER_POSITIONALS_RULE;
+  return repeatsLast(positionals) ? REST_AFTER_REPEATING_RULE : REST_AFTER_POSITIONALS_RULE;
 }
 
 // A list under its heading, each name followed by its description, the

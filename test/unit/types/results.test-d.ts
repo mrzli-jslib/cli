@@ -63,6 +63,25 @@ describe('results', () => {
       }>();
     });
 
+    it('types a positional argument whose repeating is false as one value', () => {
+      interface NotRepeating extends Command {
+        readonly arguments: {
+          readonly kind: 'positionals';
+          readonly positionals: readonly [
+            {
+              readonly name: 'count';
+              readonly description: '';
+              readonly value: { readonly kind: 'number' };
+              readonly required: true;
+              readonly repeating: false;
+            },
+          ];
+        };
+      }
+      type Actual = Values<NotRepeating>['positionals'];
+      expectTypeOf<Actual>().toEqualTypeOf<{ readonly count: number }>();
+    });
+
     it('types a positional argument that may repeat as either form', () => {
       interface MaybeRepeating extends Command {
         readonly arguments: {
@@ -92,6 +111,24 @@ describe('results', () => {
     it('types required passed-on words as holding at least one', () => {
       type Actual = Values<typeof each>['rest'];
       expectTypeOf<Actual>().toEqualTypeOf<readonly [string, ...string[]]>();
+    });
+
+    it('types passed-on words by whether they are required', () => {
+      interface RestOf<TRequired extends boolean> extends Command {
+        readonly arguments: {
+          readonly kind: 'positionals';
+          readonly positionals: readonly [];
+          readonly rest: {
+            readonly placeholder: 'command';
+            readonly description: '';
+            readonly required: TRequired;
+          };
+        };
+      }
+      expectTypeOf<Values<RestOf<false>>['rest']>().toEqualTypeOf<readonly string[]>();
+      expectTypeOf<Values<RestOf<boolean>>['rest']>().toEqualTypeOf<
+        readonly string[] | readonly [string, ...string[]]
+      >();
     });
 
     it('types the subcommand given by its name', () => {
