@@ -17,13 +17,18 @@ const WIDEST_NAME = 24;
 const MINIMUM_ROOM = 30;
 
 // How the words passed on are read (parse()), for a command without
-// positional arguments and for one with them.
+// positional arguments, for one with them, and for one whose last positional
+// argument repeats.
 const REST_RULE =
   "They start at the first plain word, or after --, and go on as they are, -- and the command's options included.";
 const REST_AFTER_POSITIONALS_RULE =
   'They start at the first word after the positional arguments, also one that starts with -, ' +
   'except a -- there, which only marks their start. ' +
   'A -- given earlier starts them right after it, and leaves the positional arguments not yet given unset, or missing if required. ' +
+  "They go on as they are, -- and the command's options included.";
+const REST_AFTER_REPEATING_RULE =
+  'They start after --, as the last positional argument takes every plain word before it. ' +
+  'The positional arguments not given before -- stay unset, or missing if required. ' +
   "They go on as they are, -- and the command's options included.";
 
 const HELP_OPTION: Option = {
@@ -124,7 +129,7 @@ export function helpText(command: Command, prefix: readonly string[], width: num
               ? [
                   [
                     `[${declared.rest.placeholder}]`,
-                    `${declared.rest.description} ${declared.positionals.length === 0 ? REST_RULE : REST_AFTER_POSITIONALS_RULE}`,
+                    `${declared.rest.description} ${restRule(declared.positionals)}`,
                   ] as const,
                 ]
               : []),
@@ -186,8 +191,22 @@ function optionForm(option: Option, withShort: boolean): string {
     : `${name} ${value}`;
 }
 
+// A positional argument as the usage shows it: <branch> or [target], or for a
+// repeating one, <unit>... or [<unit>...].
 function positionalForm(positional: Positional): string {
+  if (positional.repeating) {
+    const form = `<${positional.name}>...`;
+    return positional.required ? form : `[${form}]`;
+  }
   return positional.required ? `<${positional.name}>` : `[${positional.name}]`;
+}
+
+// Where the passed-on words start, by the positional arguments before them.
+function restRule(positionals: readonly Positional[]): string {
+  if (positionals.length === 0) {
+    return REST_RULE;
+  }
+  return positionals.at(-1)?.repeating ? REST_AFTER_REPEATING_RULE : REST_AFTER_POSITIONALS_RULE;
 }
 
 // A list under its heading, each name followed by its description, the

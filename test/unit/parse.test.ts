@@ -13,9 +13,11 @@ import {
   devCommand,
   exec,
   integrate,
+  push,
   pytest,
   run,
   test as testCommand,
+  unitTest,
   verify,
 } from './test-commands';
 
@@ -663,6 +665,139 @@ describe('parse', () => {
           const actual = subcommandOf(parseIn(copy, ['--contact=me', '--', '-x']));
           expect(actual.positionals.folder).toBe('-x');
         });
+      });
+
+      describe('repeating positional arguments', () => {
+        const scale = {
+          name: 'scale',
+          summary: 'Scale numbers.',
+          description: '',
+          options: {},
+          arguments: {
+            kind: 'positionals',
+            positionals: [
+              {
+                name: 'factor',
+                description: 'A factor.',
+                value: { kind: 'number' },
+                required: true,
+                repeating: true,
+              },
+            ],
+          },
+        } as const satisfies Command;
+
+        it('reads each word after the positional arguments before it as a value', () => {
+          const words = ['origin', 'feature-a', 'feature-b'];
+          const actual = subcommandOf(parseIn(push, words)).positionals;
+          expect(actual).toEqual({ remote: 'origin', branch: ['feature-a', 'feature-b'] });
+        });
+
+        it('reads each word as a value of its kind', () => {
+          const actual = subcommandOf(parseIn(scale, ['2', '1.5', '--', '-0.25'])).positionals;
+          expect(actual).toEqual({ factor: [2, 1.5, -0.25] });
+        });
+
+        it('keeps the values in the order given, repeated ones included', () => {
+          const actual = subcommandOf(parseIn(unitTest, ['web', 'core', 'web'])).positionals;
+          expect(actual).toEqual({ unit: ['web', 'core', 'web'] });
+        });
+
+        it('gives an empty array for an optional one not given', () => {
+          const actual = subcommandOf(parseIn(unitTest, []));
+          expect(actual).toEqual({
+            name: 'unit-test',
+            options: { full: false },
+            positionals: { unit: [] },
+            rest: [],
+          });
+        });
+
+        it('reads options before, among and after its words', () => {
+          const expected = {
+            name: 'push',
+            options: { force: true },
+            positionals: { remote: 'origin', branch: ['a', 'b'] },
+          };
+          const before = subcommandOf(parseIn(push, ['--force', 'origin', 'a', 'b']));
+          const among = subcommandOf(parseIn(push, ['origin', 'a', '--force', 'b']));
+          const after = subcommandOf(parseIn(push, ['origin', 'a', 'b', '--force']));
+          expect([before, among, after]).toEqual([expected, expected, expected]);
+        });
+
+        it('takes words that start with - after -- in a command without passed-on words', () => {
+          const actual = subcommandOf(parseIn(push, ['origin', '--', '-a', '--force'])).positionals;
+          expect(actual).toEqual({ remote: 'origin', branch: ['-a', '--force'] });
+        });
+
+        it('takes every plain word up to --, after which the words are passed on', () => {
+          const words = ['core', '--full', 'cli', '--', '-x', 'web', '--'];
+          const actual = subcommandOf(parseIn(unitTest, words));
+          expect(actual).toEqual({
+            name: 'unit-test',
+            options: { full: true },
+            positionals: { unit: ['core', 'cli'] },
+            rest: ['-x', 'web', '--'],
+          });
+        });
+
+        it('passes on every word after -- given before its values', () => {
+          const actual = subcommandOf(parseIn(unitTest, ['--', 'core', '-x']));
+          expect(actual).toMatchObject({ positionals: { unit: [] }, rest: ['core', '-x'] });
+        });
+
+        it('passes on nothing without --', () => {
+          const actual = subcommandOf(parseIn(unitTest, ['core', 'cli'])).rest;
+          expect(actual).toEqual([]);
+        });
+
+        it("gives the command's help for -h among its values", () => {
+          const actual = helpOf(parseIn(unitTest, ['core', '-h', 'cli']));
+          expect(firstLine(actual)).toBe(
+            'Usage: bin/dev unit-test [--full] [<unit>...] [pytest options]',
+          );
+        });
+
+        interface Example {
+          readonly description: string;
+          readonly command: Command;
+          readonly words: readonly string[];
+          readonly expected: string;
+        }
+
+        // The problem, the first line of the message.
+        const EXAMPLES: readonly Example[] = [
+          {
+            description: 'checks each word against the choices',
+            command: unitTest,
+            words: ['core', 'gui'],
+            expected: 'Invalid unit: gui; the choices: core, cli, web.',
+          },
+          {
+            description: 'checks each word as a number',
+            command: scale,
+            words: ['2', 'big'],
+            expected: 'Invalid factor: big; it takes a number.',
+          },
+          {
+            description: 'needs a value for a required one',
+            command: push,
+            words: ['origin', '--force'],
+            expected: 'No branch given.',
+          },
+          {
+            description: 'reads an option word before -- as an option of the command',
+            command: unitTest,
+            words: ['core', '-x'],
+            expected: 'Unknown option: -x',
+          },
+        ];
+        for (const { description, command, words, expected } of EXAMPLES) {
+          it(description, () => {
+            const actual = errorOf(parseIn(command, words));
+            expect([firstLine(actual.message), actual.exitCode]).toEqual([expected, 2]);
+          });
+        }
       });
 
       describe('help', () => {

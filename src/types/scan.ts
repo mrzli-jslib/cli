@@ -15,6 +15,8 @@ export interface Level {
   // Whether -- has ended the options, so that a word that starts with - is an
   // argument, or, in a command that passes words on, a passed-on word.
   readonly dashed: boolean;
+  // The values of the positional arguments given, one for each word, in
+  // order. A repeating last one has all the values from its place on.
   readonly positionals: readonly unknown[];
   readonly rest: readonly string[];
 }

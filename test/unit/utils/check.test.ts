@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { checkCommand, checkWidth } from '../../../src/utils/check';
-import { devCommand, verify } from '../test-commands';
+import { devCommand, push, unitTest, verify } from '../test-commands';
 
 const POSITIONALS = { kind: 'positionals', positionals: [] };
 
@@ -17,6 +17,14 @@ describe('check', () => {
         };
         expect(call).not.toThrow();
       });
+
+      it('accepts a repeating last positional argument', () => {
+        const call = (): void => {
+          checkCommand(push, 'command');
+          checkCommand(unitTest, 'command');
+        };
+        expect(call).not.toThrow();
+      });
     });
 
     describe('throws', () => {
@@ -25,6 +33,8 @@ describe('check', () => {
         readonly input: unknown;
         readonly expected: string;
       }
+
+      const BRANCH = { name: 'branch', description: '', value: { kind: 'text' }, required: true };
 
       const INVALID_EXAMPLES: readonly InvalidExample[] = [
         {
@@ -162,6 +172,26 @@ describe('check', () => {
           },
           expected:
             "'command.arguments.positionals[0].name' must be a non-empty string, got undefined",
+        },
+        {
+          description: 'rejects a repeating that is not a boolean',
+          input: {
+            ...verify,
+            arguments: { ...POSITIONALS, positionals: [{ ...BRANCH, repeating: 'yes' }] },
+          },
+          expected: `'command.arguments.positionals[0].repeating' must be a boolean, got "yes"`,
+        },
+        {
+          description: 'rejects a repeating positional argument before the last',
+          input: {
+            ...verify,
+            arguments: {
+              ...POSITIONALS,
+              positionals: [{ ...BRANCH, repeating: true }, BRANCH],
+            },
+          },
+          expected:
+            "'command.arguments.positionals[0].repeating' must be false or left out before the last positional argument, got true",
         },
         {
           description: 'rejects positional arguments that are not an array',

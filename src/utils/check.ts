@@ -1,7 +1,7 @@
 import { formatValue } from '@mrzli-jslib/inspect';
 
 import { ARGUMENTS_KIND_NAMES, VALUE_KIND_NAMES } from '../kinds';
-import type { Command } from '../types/declaration';
+import type { Command, Positional } from '../types/declaration';
 import type { Completion } from '../types/results';
 
 // The runtime checks of the exported functions' arguments, for callers that
@@ -95,7 +95,15 @@ function checkArguments(value: unknown, path: string): void {
     fail(`${path}.positionals`, 'an array of positional arguments', positionals);
   }
   for (const [index, positional] of positionals.entries()) {
-    checkPositional(positional, `${path}.positionals[${index}]`);
+    const positionalPath = `${path}.positionals[${index}]`;
+    checkPositional(positional, positionalPath);
+    if (positional.repeating === true && index < positionals.length - 1) {
+      fail(
+        `${positionalPath}.repeating`,
+        'false or left out before the last positional argument',
+        positional.repeating,
+      );
+    }
   }
   if (declared['rest'] !== undefined) {
     const rest = checkRecord(declared['rest'], `${path}.rest`, 'the rest of the words');
@@ -104,12 +112,15 @@ function checkArguments(value: unknown, path: string): void {
   }
 }
 
-function checkPositional(value: unknown, path: string): void {
+function checkPositional(value: unknown, path: string): asserts value is Positional {
   const positional = checkRecord(value, path, 'a positional argument');
   checkName(positional['name'], `${path}.name`);
   checkString(positional['description'], `${path}.description`);
   checkValueKind(positional['value'], `${path}.value`);
   checkBoolean(positional['required'], `${path}.required`);
+  if (positional['repeating'] !== undefined) {
+    checkBoolean(positional['repeating'], `${path}.repeating`);
+  }
 }
 
 function checkValueKind(value: unknown, path: string): void {

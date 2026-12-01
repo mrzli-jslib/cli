@@ -142,7 +142,7 @@ export type Option = FlagOption | ValueOption;
 
 /**
  * An argument after the options. A command declares its positional arguments
- * in order, the optional ones last.
+ * in order, the optional ones last. The last one may repeat.
  *
  * @example
  * const target = {
@@ -151,13 +151,29 @@ export type Option = FlagOption | ValueOption;
  *   value: { kind: 'choice', choices: ['app', 'cli'] },
  *   required: false,
  * } as const;
+ * const units = {
+ *   name: 'unit',
+ *   description: 'A unit to test.',
+ *   value: { kind: 'choice', choices: ['core', 'cli'] },
+ *   required: false,
+ *   repeating: true,
+ * } as const;
  */
 export interface Positional {
   /** The argument's name in the usage and in the values, such as `branch`. */
   readonly name: string;
   readonly description: string;
   readonly value: ValueKind;
+  /** Whether it must be given, or, when it repeats, given at least once. */
   readonly required: boolean;
+  /**
+   * Whether it takes its values as separate words, such as `core cli`: one or
+   * more, or any number when it is not required. Its value is then an array
+   * of its kind's values, each word read as one. Only the last positional
+   * argument may repeat. It takes every plain word left, so in a command that
+   * passes words on, those begin only after `--`.
+   */
+  readonly repeating?: boolean;
 }
 
 /**

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { complete, completionOutput } from '../../src/complete';
 import type { Command } from '../../src/types/declaration';
 import type { Completion } from '../../src/types/results';
-import { devCommand, exec, pytest } from './test-commands';
+import { devCommand, exec, push, pytest, unitTest } from './test-commands';
 
 // The completion's words, or 'files' when it asks the shell for file names.
 async function completed(words: readonly string[]): Promise<readonly string[] | 'files'> {
@@ -344,6 +344,89 @@ describe('complete', () => {
         it('offers none after --', async () => {
           const actual = await complete(pytest, ['--', '']);
           expect(actual).toEqual({ kind: 'words', words: [] });
+        });
+      });
+
+      describe('repeating positional arguments', () => {
+        interface RepeatingExample {
+          readonly description: string;
+          readonly command: Command;
+          // The words after the command, the last one being typed.
+          readonly input: readonly string[];
+          readonly expected: readonly string[];
+        }
+        const REPEATING_EXAMPLES: readonly RepeatingExample[] = [
+          {
+            description: 'offers the choices for the first word',
+            command: unitTest,
+            input: [''],
+            expected: ['core', 'cli', 'web'],
+          },
+          {
+            description: 'offers the choices for each further word, given ones included',
+            command: unitTest,
+            input: ['core', 'web', 'c'],
+            expected: ['core', 'cli'],
+          },
+          {
+            description: 'offers the suggestions for each word after the arguments before it',
+            command: push,
+            input: ['origin', 'feature-a', 'f'],
+            expected: ['feature-a', 'feature-b'],
+          },
+          {
+            description: 'offers the values after -- in a command without passed-on words',
+            command: push,
+            input: ['origin', 'master', '--', 'm'],
+            expected: ['master'],
+          },
+          {
+            description: 'offers the options left among its words',
+            command: push,
+            input: ['origin', 'master', '-'],
+            expected: ['--force', '--help'],
+          },
+          {
+            description: 'offers the options before -- in a command with passed-on words',
+            command: unitTest,
+            input: ['core', '-'],
+            expected: ['--full', '--help'],
+          },
+          {
+            description: 'offers nothing after -- in a command with passed-on words',
+            command: unitTest,
+            input: ['core', '--', ''],
+            expected: [],
+          },
+        ];
+        for (const { description, command, input, expected } of REPEATING_EXAMPLES) {
+          it(description, async () => {
+            const actual = await complete(command, input);
+            expect(actual).toEqual({ kind: 'words', words: expected });
+          });
+        }
+
+        it('asks for file names for each word of a repeating path', async () => {
+          const remove = {
+            name: 'remove',
+            summary: 'Remove files.',
+            description: '',
+            options: {},
+            arguments: {
+              kind: 'positionals',
+              positionals: [
+                {
+                  name: 'file',
+                  description: 'A file.',
+                  value: { kind: 'path' },
+                  required: true,
+                  repeating: true,
+                },
+              ],
+            },
+          } as const satisfies Command;
+          const actual = await complete(remove, ['a.txt', 'b.txt', '']);
+          expect(actual).toEqual({ kind: 'files' });
         });
       });
 

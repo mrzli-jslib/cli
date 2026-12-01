@@ -24,18 +24,20 @@ export const USAGE_EXIT_CODE = 2;
  * the subcommand given, with its name and its own values.
  *
  * A command's options may come before, between and after its positional
- * arguments, in any order. `--` ends them, and `-` alone is a plain word. In a
- * command that passes words on, `--` also ends its own words: all the words
- * after it are passed on, and the positional arguments not given before it
- * stay unset, or are missing if required. The words the command passes on,
- * which are not read, begin at the first word after its positional arguments
- * are all given, also one that starts with `-`, or at its first plain word
- * when it has none. A parent's options come before its subcommand's name,
- * after which the words are the subcommand's. A help option, `-h` or
- * `--help`, wherever an option may come, asks for the help of the command or
- * subcommand it is given at, whatever else is wrong. Otherwise, the first
- * problem is reported, followed by the usage of the command or subcommand it
- * is in.
+ * arguments, in any order. `--` ends them, and `-` alone is a plain word. A
+ * repeating last positional argument takes every plain word left, each as one
+ * of its values. In a command that passes words on, `--` also ends its own
+ * words: all the words after it are passed on, and the positional arguments
+ * not given before it stay unset, or are missing if required. The words the
+ * command passes on, which are not read, begin at the first word after its
+ * positional arguments are all given, also one that starts with `-`, or at
+ * its first plain word when it has none, and only after `--` when its last
+ * positional argument repeats. A parent's options come before its
+ * subcommand's name, after which the words are the subcommand's. A help
+ * option, `-h` or `--help`, wherever an option may come, asks for the help of
+ * the command or subcommand it is given at, whatever else is wrong.
+ * Otherwise, the first problem is reported, followed by the usage of the
+ * command or subcommand it is in.
  *
  * @param command The program's declaration, written `as const` so that the
  * values are typed from it. Its name, such as `bin/dev`, starts the usage.
@@ -192,7 +194,10 @@ function levelValues(levels: readonly Level[]): Readonly<Record<string, unknown>
     return { options, subcommand: { name: subcommand.command.name, ...levelValues(inner) } };
   }
   const byName = Object.fromEntries(
-    declared.positionals.map((positional, index) => [positional.name, positionals[index]]),
+    declared.positionals.map((positional, index) => [
+      positional.name,
+      positional.repeating ? positionals.slice(index) : positionals[index],
+    ]),
   );
   return declared.rest ? { options, positionals: byName, rest } : { options, positionals: byName };
 }

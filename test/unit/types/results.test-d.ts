@@ -1,7 +1,17 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
+import type { Command } from '../../../src/types/declaration';
 import type { ReadResult, SubcommandValues, Values } from '../../../src/types/results';
-import { build, copy, devCommand, run, test as testCommand, verify } from '../test-commands';
+import {
+  build,
+  copy,
+  devCommand,
+  push,
+  run,
+  test as testCommand,
+  unitTest,
+  verify,
+} from '../test-commands';
 
 describe('results', () => {
   describe('Values', () => {
@@ -34,6 +44,42 @@ describe('results', () => {
       type Actual = Values<typeof build>['positionals'];
       expectTypeOf<Actual>().toEqualTypeOf<{
         readonly target: 'trading-desktop' | 'trading-cli' | 'support-io' | undefined;
+      }>();
+    });
+
+    it('types an optional repeating positional argument as an array of its values', () => {
+      type Actual = Values<typeof unitTest>['positionals'];
+      expectTypeOf<Actual>().toEqualTypeOf<{
+        readonly unit: readonly ('core' | 'cli' | 'web')[];
+      }>();
+    });
+
+    it('types a required repeating positional argument as an array of at least one value', () => {
+      type Actual = Values<typeof push>['positionals'];
+      expectTypeOf<Actual>().toEqualTypeOf<{
+        readonly remote: 'origin' | 'upstream';
+        readonly branch: readonly [string, ...string[]];
+      }>();
+    });
+
+    it('types a positional argument that may repeat as either form', () => {
+      interface MaybeRepeating extends Command {
+        readonly arguments: {
+          readonly kind: 'positionals';
+          readonly positionals: readonly [
+            {
+              readonly name: 'count';
+              readonly description: '';
+              readonly value: { readonly kind: 'number' };
+              readonly required: false;
+              readonly repeating: boolean;
+            },
+          ];
+        };
+      }
+      type Actual = Values<MaybeRepeating>['positionals'];
+      expectTypeOf<Actual>().toEqualTypeOf<{
+        readonly count: readonly number[] | number | undefined;
       }>();
     });
 

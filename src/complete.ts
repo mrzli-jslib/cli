@@ -7,6 +7,7 @@ import { checkCommand, checkCompletion, checkStrings } from './utils/check';
 import {
   findOption,
   HELP_LONG,
+  nextPositional,
   optionName,
   passesOnNext,
   readsOptions,
@@ -28,14 +29,15 @@ const FILES: Completion = { kind: 'files' };
  * the last are read as `parse` reads them. The last is the word being typed,
  * which may be empty. Completion offers the whole words that can replace it:
  * the subcommands, leaving out hidden ones, or the values of the next
- * positional argument or of an option. Once the word starts with `-`, while
- * the command's options may still come, before `--` and the passed-on words,
- * it offers the options instead, in their long form, with `--help`, leaving
- * out those already given. An option with a value is offered as `--name=`,
- * except a path option. A list of choices completes its last choice. A path
- * asks the shell for file names. Completion offers nothing after a problem
- * with the words, such as an unknown option, and nothing for the words that the
- * command passes on, nor after the `--` that begins them.
+ * positional argument, for each word of a repeating one, or of an option.
+ * Once the word starts with `-`, while the command's options may still come,
+ * before `--` and the passed-on words, it offers the options instead, in their
+ * long form, with `--help`, leaving out those already given. An option with a
+ * value is offered as `--name=`, except a path option. A list of choices
+ * completes its last choice. A path asks the shell for file names. Completion
+ * offers nothing after a problem with the words, such as an unknown option,
+ * and nothing for the words that the command passes on, nor after the `--`
+ * that begins them.
  *
  * @param command The command's declaration.
  * @param words The words after the command's name, the last one being typed.
@@ -129,7 +131,8 @@ async function optionCompletion(level: Level, typed: string): Promise<Completion
 }
 
 // The next argument: a subcommand's name, or the next positional argument's
-// value; nothing once the words passed on begin.
+// value, a repeating one's for each of its words; nothing once the words
+// passed on begin.
 async function argumentCompletion(level: Level, typed: string): Promise<Completion> {
   const declared = level.command.arguments;
   if (declared.kind === 'subcommands') {
@@ -141,7 +144,7 @@ async function argumentCompletion(level: Level, typed: string): Promise<Completi
   if (passesOnNext(level)) {
     return NOTHING;
   }
-  const positional = declared.positionals[level.positionals.length];
+  const positional = nextPositional(declared.positionals, level.positionals.length);
   return positional ? await valueCompletion(positional.value, typed, '') : NOTHING;
 }
 

@@ -11,8 +11,10 @@ import {
   copy,
   devCommand,
   exec,
+  push,
   run,
   test as testCommand,
+  unitTest,
   verify,
 } from './test-commands';
 
@@ -66,6 +68,16 @@ describe('usage', () => {
       it('puts a required positional argument in angle brackets, an optional one in square ones', () => {
         const actual = usage(build, ['bin/dev']);
         expect(actual).toBe('Usage: bin/dev build [--all] [--sanitize] [target]');
+      });
+
+      it('marks a required repeating positional argument with ...', () => {
+        const actual = usage(push, ['bin/dev']);
+        expect(actual).toBe('Usage: bin/dev push [--force] <remote> <branch>...');
+      });
+
+      it('puts an optional repeating positional argument in square brackets', () => {
+        const actual = usage(unitTest, ['bin/dev']);
+        expect(actual).toBe('Usage: bin/dev unit-test [--full] [<unit>...] [pytest options]');
       });
     });
 
@@ -158,6 +170,21 @@ describe('usage', () => {
             '                 earlier starts them right after it, and leaves the positional',
             '                 arguments not yet given unset, or missing if required. They go',
             "                 on as they are, -- and the command's options included.",
+          ].join('\n'),
+        );
+      });
+
+      it('says that the passed-on words start after -- when the last positional argument repeats', () => {
+        const actual = help(unitTest, ['bin/dev']);
+        expect(actual).toContain(
+          [
+            'Arguments:',
+            '  [<unit>...]       A unit to test.',
+            '  [pytest options]  The options of pytest. They start after --, as the last',
+            '                    positional argument takes every plain word before it. The',
+            '                    positional arguments not given before -- stay unset, or',
+            '                    missing if required. They go on as they are, -- and the',
+            "                    command's options included.",
           ].join('\n'),
         );
       });

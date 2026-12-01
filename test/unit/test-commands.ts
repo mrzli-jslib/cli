@@ -1,7 +1,8 @@
 // The tests' declarations are written as const without satisfies Command, so
 // that isolatedDeclarations can infer their exported types, and a list of
-// other declarations names their types. Each use as a Command checks them. They are modeled on bin/dev's commands, with short
-// descriptions and fewer choices.
+// other declarations names their types. Each use as a Command checks them.
+// They are modeled on bin/dev's commands, with short descriptions and fewer
+// choices.
 
 export const verify = {
   name: 'verify',
@@ -286,6 +287,59 @@ export const pytest = {
       },
     ],
     rest: { placeholder: 'pytest options', description: 'The options of pytest.' },
+  },
+} as const;
+
+// Made up, for an optional repeating positional argument followed by
+// passed-on words.
+export const unitTest = {
+  name: 'unit-test',
+  summary: 'Run the tests of units.',
+  description: 'Run the tests of the units, or of every unit.',
+  options: { full: { long: 'full', description: 'Also show the whole output.' } },
+  arguments: {
+    kind: 'positionals',
+    positionals: [
+      {
+        name: 'unit',
+        description: 'A unit to test.',
+        value: { kind: 'choice', choices: ['core', 'cli', 'web'] },
+        required: false,
+        repeating: true,
+      },
+    ],
+    rest: { placeholder: 'pytest options', description: 'The options of pytest.' },
+  },
+} as const;
+
+// Made up, for a required repeating positional argument with suggestions
+// after another positional argument.
+export const push = {
+  name: 'push',
+  summary: 'Push branches.',
+  description: 'Push the branches to the remote.',
+  options: { force: { long: 'force', description: 'Overwrite the branches there.' } },
+  arguments: {
+    kind: 'positionals',
+    positionals: [
+      {
+        name: 'remote',
+        description: 'The remote.',
+        value: { kind: 'choice', choices: ['origin', 'upstream'] },
+        required: true,
+      },
+      {
+        name: 'branch',
+        description: 'A branch to push.',
+        value: {
+          kind: 'text',
+          suggestions: (): Promise<readonly string[]> =>
+            Promise.resolve(['master', 'feature-a', 'feature-b']),
+        },
+        required: true,
+        repeating: true,
+      },
+    ],
   },
 } as const;
 

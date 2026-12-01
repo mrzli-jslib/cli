@@ -118,6 +118,8 @@ A `Command` has a `name`, a one-line `summary` for its parent's list, a `descrip
 - `{ kind: 'subcommands', placeholder, heading, commands }`: the first argument names a subcommand, and the words after it are that subcommand's.
 - `{ kind: 'positionals', positionals, rest? }`: positional arguments in order, the optional ones last, and with `rest`, the words that the command passes on to a program.
 
+The last positional argument may repeat, with `repeating: true`. It then takes its values as separate words, one or more, or any number when it is not required, such as `core cli` in `test core cli`. Its value is an array of its kind's values, empty when none is given, and each word is read and completed as one value. Separate words let the shell expand a glob into them. An option takes several values in one word instead, with a `list` or `numbers` value.
+
 A value has one of these kinds:
 
 | Kind      | Example        | Value                             | Completion                |
@@ -134,9 +136,10 @@ A text value's `suggestions` is a function that returns the suggestions, or a pr
 ## How the words are read
 
 - A command's options may come before, between and after its positional arguments, in any order, as in git, npm and cargo. A word that starts with `-` is an option word, except `-` alone, which is a plain word.
+- A repeating positional argument takes every plain word left, each as one of its values.
 - `--` ends the options. After it, in a command with positional arguments and no passed-on words, every word is a positional argument, also one that starts with `-`.
 - In a command with passed-on words, `--` ends the command's own words too: every word after it is passed on, also one that starts with `-` or is `--`. The positional arguments not given before it stay unset, or are missing if required. For `test [<target>] [<pytest options>]`, `test -- -x` gives no target and passes on `-x`. In such a command a positional value that starts with `-`, such as a negative number, cannot be given; a path can be written as `./-draft.py`.
-- The passed-on words begin at the first word after the positional arguments are all given, also one that starts with `-`, or after `--`. A command without positional arguments passes on from its first plain word, or after `--`. A `--` where the passed-on words begin only marks their start. From there no word is read, so the passed-on words may hold `--` and the command's own option names.
+- The passed-on words begin at the first word after the positional arguments are all given, also one that starts with `-`, or after `--`. When the last positional argument repeats, they begin only after `--`, as in `test core cli -- -x`. A command without positional arguments passes on from its first plain word, or after `--`. A `--` where the passed-on words begin only marks their start. From there no word is read, so the passed-on words may hold `--` and the command's own option names.
 - An option belongs to the command it is given at. A parent's options come before its subcommand's name. After the name, the words are the subcommand's, so a parent's option there is unknown to the subcommand.
 - A help option, `-h` or `--help`, wherever an option may come, asks for the help of the command or subcommand it is given at, whatever else is wrong.
 - Otherwise, the first problem is reported, followed by the usage of the command or subcommand it is in, with exit code 2.
@@ -147,7 +150,7 @@ The completion follows Archon's contract. A shell's completion function runs the
 
 Completion offers:
 
-- on an empty word, the subcommands, leaving out hidden ones, or the values of the next positional argument,
+- on an empty word, the subcommands, leaving out hidden ones, or the values of the next positional argument, for each word of a repeating one,
 - once the word starts with `-`, until `--` or the passed-on words, the options in their long form with `--help`, leaving out those already given; an option with a value is offered as `--name=`, except a path option,
 - after an option with a value, or after `--name=`, that option's values,
 - nothing after a problem, such as an unknown option, and nothing for the words that a command passes on, nor after the `--` that begins them.

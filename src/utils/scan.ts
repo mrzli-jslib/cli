@@ -1,6 +1,6 @@
 import { ensureNever } from '@mrzli-jslib/assert';
 
-import type { Command, Option, ValueOption } from '../types/declaration';
+import type { Command, Option, Positional, ValueOption } from '../types/declaration';
 import type { FoundOption, Level, ScanState } from '../types/scan';
 import type { ProblemText } from '../types/values';
 import { plain, readValue } from './values';
@@ -70,7 +70,8 @@ export function optionName(option: Option): string {
 
 // Whether the level still reads option words: until -- or until the words it
 // passes on begin. A command with positional arguments passes on from the
-// first word after them, one without from its first plain word.
+// first word after them, one without from its first plain word. A repeating
+// positional argument takes every plain word, so that only -- starts them.
 export function readsOptions(level: Level): boolean {
   return !level.dashed && level.rest.length === 0 && !restIsDue(level);
 }
@@ -83,8 +84,19 @@ export function passesOnNext(level: Level): boolean {
   return (
     declared.kind === 'positionals' &&
     declared.rest !== undefined &&
-    (level.dashed || level.positionals.length === declared.positionals.length)
+    (level.dashed || !nextPositional(declared.positionals, level.positionals.length))
   );
+}
+
+// The positional argument that the next plain word is a value of, after the
+// given number of values: the next one, or the last again when it repeats;
+// undefined when they are all given.
+export function nextPositional(
+  positionals: readonly Positional[],
+  given: number,
+): Positional | undefined {
+  const last = positionals.at(-1);
+  return positionals[given] ?? (last?.repeating ? last : undefined);
 }
 
 // Whether a command with positional arguments has them all, so that its next
@@ -95,7 +107,7 @@ function restIsDue(level: Level): boolean {
     declared.kind === 'positionals' &&
     declared.rest !== undefined &&
     declared.positionals.length > 0 &&
-    level.positionals.length === declared.positionals.length
+    !nextPositional(declared.positionals, level.positionals.length)
   );
 }
 
@@ -186,7 +198,7 @@ function scanArgument(state: ScanState, word: string): ScanState {
   if (passesOnNext(level)) {
     return { ...state, current: { ...level, rest: [...level.rest, word] } };
   }
-  const positional = declared.positionals[level.positionals.length];
+  const positional = nextPositional(declared.positionals, level.positionals.length);
   if (positional) {
     const read = readValue(positional.value, word, positional.name);
     return read.kind === 'value'
