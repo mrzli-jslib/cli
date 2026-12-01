@@ -13,7 +13,7 @@ export interface Level {
   // is true.
   readonly options: ReadonlyMap<string, unknown>;
   // Whether -- has ended the options, so that a word that starts with - is an
-  // argument.
+  // argument, or, in a command that passes words on, a passed-on word.
   readonly dashed: boolean;
   readonly positionals: readonly unknown[];
   readonly rest: readonly string[];

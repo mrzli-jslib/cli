@@ -75,6 +75,18 @@ export function readsOptions(level: Level): boolean {
   return !level.dashed && level.rest.length === 0 && !restIsDue(level);
 }
 
+// Whether the next plain word is passed on: the command passes words on, and
+// either has all its positional arguments or has met --, which ends its own
+// words, so that the positional arguments not yet given stay unset.
+export function passesOnNext(level: Level): boolean {
+  const declared = level.command.arguments;
+  return (
+    declared.kind === 'positionals' &&
+    declared.rest !== undefined &&
+    (level.dashed || level.positionals.length === declared.positionals.length)
+  );
+}
+
 // Whether a command with positional arguments has them all, so that its next
 // word starts the passed-on words.
 function restIsDue(level: Level): boolean {
@@ -171,9 +183,7 @@ function scanArgument(state: ScanState, word: string): ScanState {
       current: enter(subcommand, [...level.prefix, level.command.name]),
     };
   }
-  // After --, a command that passes words on has no own words left: they are
-  // all passed on, the positional arguments not yet given staying unset.
-  if (level.dashed && declared.rest) {
+  if (passesOnNext(level)) {
     return { ...state, current: { ...level, rest: [...level.rest, word] } };
   }
   const positional = declared.positionals[level.positionals.length];
@@ -182,9 +192,6 @@ function scanArgument(state: ScanState, word: string): ScanState {
     return read.kind === 'value'
       ? { ...state, current: { ...level, positionals: [...level.positionals, read.value] } }
       : withProblemText(state, read.problem);
-  }
-  if (declared.rest) {
-    return { ...state, current: { ...level, rest: [...level.rest, word] } };
   }
   return withProblem(state, `Unexpected argument: ${word}`);
 }

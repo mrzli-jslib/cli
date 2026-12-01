@@ -154,10 +154,10 @@ describe('usage', () => {
           [
             '  [program]      The program and its arguments. They start at the first word',
             '                 after the positional arguments, also one that starts with -,',
-            '                 except a -- there, which only marks their start, or at a --',
-            '                 before that, which leaves the positional arguments not given',
-            "                 unset, and go on as they are, -- and the command's options",
-            '                 included.',
+            '                 except a -- there, which only marks their start. A -- given',
+            '                 earlier starts them right after it, and leaves the positional',
+            '                 arguments not yet given unset, or missing if required. They go',
+            "                 on as they are, -- and the command's options included.",
           ].join('\n'),
         );
       });

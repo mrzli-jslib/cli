@@ -567,16 +567,16 @@ describe('parse', () => {
           expect(actual).toEqual({
             name: 'pytest',
             options: {},
-            positionals: { target: undefined },
+            positionals: { target: undefined, speed: undefined },
             rest: ['-x'],
           });
         });
 
-        it('keep a positional argument given before --', () => {
-          const actual = subcommandOf(parseIn(pytest, ['core', '--', '-x', '--', 'y']));
+        it('keep a positional argument given before --, and leave the next unset', () => {
+          const actual = subcommandOf(parseIn(pytest, ['core', '--', 'fast', '--', 'y']));
           expect(actual).toMatchObject({
-            positionals: { target: 'core' },
-            rest: ['-x', '--', 'y'],
+            positionals: { target: 'core', speed: undefined },
+            rest: ['fast', '--', 'y'],
           });
         });
 

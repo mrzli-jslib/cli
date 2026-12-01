@@ -8,6 +8,7 @@ import {
   findOption,
   HELP_LONG,
   optionName,
+  passesOnNext,
   readsOptions,
   scanWords,
   splitInline,
@@ -137,8 +138,7 @@ async function argumentCompletion(level: Level, typed: string): Promise<Completi
       typed,
     );
   }
-  // After --, a command that passes words on has nothing of its own to offer.
-  if (level.dashed && declared.rest) {
+  if (passesOnNext(level)) {
     return NOTHING;
   }
   const positional = declared.positionals[level.positionals.length];

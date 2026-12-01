@@ -278,6 +278,12 @@ export const pytest = {
         value: { kind: 'choice', choices: ['core', 'cli'] },
         required: false,
       },
+      {
+        name: 'speed',
+        description: 'Which tests to run.',
+        value: { kind: 'choice', choices: ['fast', 'slow'] },
+        required: false,
+      },
     ],
     rest: { placeholder: 'pytest options', description: 'The options of pytest.' },
   },
