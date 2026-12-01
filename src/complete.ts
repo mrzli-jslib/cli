@@ -4,7 +4,6 @@ import type { Command, ValueKind } from './types/declaration';
 import type { Completion } from './types/results';
 import type { Level } from './types/scan';
 import { checkCommand, checkCompletion, checkStrings } from './utils/check';
-import { DEFAULT_WIDTH } from './utils/defaults';
 import { findOption, HELP_LONG, optionName, scanWords, splitInline, startScan } from './utils/scan';
 
 // Completion of a half-typed line. The scanner reads the words before the one
@@ -77,8 +76,7 @@ export async function completeWords(
   words: readonly string[],
 ): Promise<Completion> {
   const typed = words.at(-1) ?? '';
-  // The width only shapes the problems' texts, which completion does not show.
-  const state = scanWords(startScan(command, []), words.slice(0, -1), DEFAULT_WIDTH);
+  const state = scanWords(startScan(command, []), words.slice(0, -1));
   if (state.problem) {
     return NOTHING;
   }

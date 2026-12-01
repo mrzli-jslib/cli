@@ -1,4 +1,5 @@
 import type { Command, Option, ValueOption } from './declaration';
+import type { ProblemText } from './values';
 
 // Where the scanner is in the words: the commands it has entered, each a
 // level, and what it has read in each.
@@ -31,7 +32,7 @@ export interface Pending {
 
 // The first problem found, and the level whose usage follows it.
 export interface Problem {
-  readonly message: string;
+  readonly message: ProblemText;
   readonly level: Level;
 }
 

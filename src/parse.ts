@@ -7,6 +7,7 @@ import { helpText, usageText } from './usage';
 import { checkCommand, checkString, checkStrings, checkWidth } from './utils/check';
 import { DEFAULT_WIDTH } from './utils/defaults';
 import { levelsOf, optionName, scanWords, startScan } from './utils/scan';
+import { formatProblem, plain } from './utils/values';
 
 /**
  * The exit code for words that a command cannot read, such as an unknown
@@ -59,12 +60,12 @@ export function parse<const TCommand extends Command>(
 }
 
 // parse() for arguments already checked.
-export function parseWords<const TCommand extends Command>(
+export function parseWords<TCommand extends Command>(
   command: TCommand,
   words: readonly string[],
   width: number,
 ): ParseResult<TCommand> {
-  const state = scanWords(startScan(command, []), words, width);
+  const state = scanWords(startScan(command, []), words);
   if (state.help !== undefined) {
     const { command: asked, prefix: parents } = state.help;
     return { outcome: 'help', text: helpText(asked, parents, width) };
@@ -72,7 +73,10 @@ export function parseWords<const TCommand extends Command>(
   const problem = finalProblem(state);
   if (problem) {
     const { command: failed, prefix: parents } = problem.level;
-    return { outcome: 'error', ...errorOf(failed, parents, problem.message, width) };
+    return {
+      outcome: 'error',
+      ...errorOf(failed, parents, formatProblem(problem.message, width), width),
+    };
   }
   // The values are built from the declaration as Values describes them.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
@@ -132,12 +136,15 @@ function finalProblem(state: ScanState): Problem | undefined {
     return state.problem;
   }
   if (state.pending) {
-    return { message: `${optionName(state.pending.option)} needs a value.`, level: state.current };
+    return {
+      message: plain(`${optionName(state.pending.option)} needs a value.`),
+      level: state.current,
+    };
   }
   for (const level of levelsOf(state)) {
     const message = missing(level, level === state.current);
     if (message) {
-      return { message, level };
+      return { message: plain(message), level };
     }
   }
   return undefined;

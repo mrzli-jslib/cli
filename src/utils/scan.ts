@@ -2,7 +2,8 @@ import { ensureNever } from '@mrzli-jslib/assert';
 
 import type { Command, Option, ValueOption } from '../types/declaration';
 import type { FoundOption, Level, ScanState } from '../types/scan';
-import { readValue } from './values';
+import type { ProblemText } from '../types/values';
+import { plain, readValue } from './values';
 
 // The one scanner that both reading and completion use, so that they agree on
 // where a command's own options end. It reads one word at a time into a new
@@ -25,8 +26,8 @@ export function startScan(command: Command, prefix: readonly string[]): ScanStat
   };
 }
 
-export function scanWords(state: ScanState, words: readonly string[], width: number): ScanState {
-  return words.reduce((next, word) => scanWord(next, word, width), state);
+export function scanWords(state: ScanState, words: readonly string[]): ScanState {
+  return words.reduce(scanWord, state);
 }
 
 // The levels entered, the outermost first.
@@ -77,13 +78,13 @@ function enter(command: Command, prefix: readonly string[]): Level {
   };
 }
 
-function scanWord(state: ScanState, word: string, width: number): ScanState {
+function scanWord(state: ScanState, word: string): ScanState {
   if (state.stopped) {
     return state;
   }
   if (state.pending) {
     const { key, option } = state.pending;
-    return setValue({ ...state, pending: undefined }, key, option, word, width);
+    return setValue({ ...state, pending: undefined }, key, option, word);
   }
   const level = state.current;
   if (level.phase === 'options') {
@@ -91,14 +92,14 @@ function scanWord(state: ScanState, word: string, width: number): ScanState {
       return { ...state, current: { ...level, phase: 'arguments', dashed: true } };
     }
     if (isOptionWord(word)) {
-      return scanOption(state, word, width);
+      return scanOption(state, word);
     }
-    return scanArgument({ ...state, current: { ...level, phase: 'arguments' } }, word, width);
+    return scanArgument({ ...state, current: { ...level, phase: 'arguments' } }, word);
   }
-  return scanArgument(state, word, width);
+  return scanArgument(state, word);
 }
 
-function scanOption(state: ScanState, word: string, width: number): ScanState {
+function scanOption(state: ScanState, word: string): ScanState {
   const level = state.current;
   const { name, inline } = splitInline(word);
   const found = findOption(level.command, name);
@@ -121,7 +122,7 @@ function scanOption(state: ScanState, word: string, width: number): ScanState {
       }
       return inline === undefined
         ? { ...state, pending: { key, option } }
-        : setValue(state, key, option, inline, width);
+        : setValue(state, key, option, inline);
     }
     default: {
       return ensureNever(found);
@@ -129,18 +130,14 @@ function scanOption(state: ScanState, word: string, width: number): ScanState {
   }
 }
 
-function setValue(
-  state: ScanState,
-  key: string,
-  option: ValueOption,
-  text: string,
-  width: number,
-): ScanState {
-  const read = readValue(option.value, text, optionName(option), width);
-  return read.ok ? withOption(state, key, read.value) : withProblem(state, read.problem);
+function setValue(state: ScanState, key: string, option: ValueOption, text: string): ScanState {
+  const read = readValue(option.value, text, optionName(option));
+  return read.kind === 'value'
+    ? withOption(state, key, read.value)
+    : withProblemText(state, read.problem);
 }
 
-function scanArgument(state: ScanState, word: string, width: number): ScanState {
+function scanArgument(state: ScanState, word: string): ScanState {
   const level = state.current;
   const { arguments: declared } = level.command;
   if (declared.kind === 'subcommands') {
@@ -166,10 +163,10 @@ function scanArgument(state: ScanState, word: string, width: number): ScanState 
     }
   }
   if (positional) {
-    const read = readValue(positional.value, word, positional.name, width);
-    return read.ok
+    const read = readValue(positional.value, word, positional.name);
+    return read.kind === 'value'
       ? { ...state, current: { ...level, positionals: [...level.positionals, read.value] } }
-      : withProblem(state, read.problem);
+      : withProblemText(state, read.problem);
   }
   if (declared.rest) {
     return { ...state, current: { ...level, rest: [...level.rest, word] } };
@@ -211,5 +208,9 @@ function withOption(state: ScanState, key: string, value: unknown): ScanState {
 }
 
 function withProblem(state: ScanState, message: string): ScanState {
+  return withProblemText(state, plain(message));
+}
+
+function withProblemText(state: ScanState, message: ProblemText): ScanState {
   return state.problem ? state : { ...state, problem: { message, level: state.current } };
 }
