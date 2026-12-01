@@ -1,0 +1,261 @@
+import type { ArgumentsKindName, ValueKindName } from './kinds';
+
+// What a command declares about its words, as data: its options, and either
+// its subcommands or its positional arguments and whether it passes the rest
+// of the line on. One declaration drives the reading of the words, the usage
+// texts and the completion.
+
+/**
+ * Looks up the suggestions for a text value during completion, such as the
+ * names of Git branches. It may be asynchronous, as when it runs a program.
+ * Completion is the only time it is called.
+ *
+ * @returns The suggestions. Completion offers those that start with the word
+ * being typed.
+ * @example
+ * const branches: SuggestionSource = () => ['main', 'feature-a'];
+ */
+export type SuggestionSource = () => readonly string[] | Promise<readonly string[]>;
+
+/** The field that every kind of value has. */
+export interface ValueKindBase {
+  /** Which kind of value it is. */
+  readonly kind: ValueKindName;
+}
+
+/**
+ * One of a fixed list of choices, such as `code`.
+ *
+ * @example
+ * const kind = { kind: 'choice', choices: ['markdown', 'code'] } as const;
+ */
+export interface ValueKindChoice<TChoice extends string = string> extends ValueKindBase {
+  readonly kind: 'choice';
+  readonly choices: readonly TChoice[];
+}
+
+/**
+ * Choices of a fixed list, separated by commas, such as `unit,quick`. Empty
+ * and repeated choices are left out.
+ *
+ * @example
+ * const parts = { kind: 'list', choices: ['unit', 'quick', 'gpu'] } as const;
+ */
+export interface ValueKindList<TChoice extends string = string> extends ValueKindBase {
+  readonly kind: 'list';
+  readonly choices: readonly TChoice[];
+}
+
+/**
+ * A decimal number, such as `2`, `-1` or `1.25`.
+ *
+ * @example
+ * const scale = { kind: 'number' } as const;
+ */
+export interface ValueKindNumber extends ValueKindBase {
+  readonly kind: 'number';
+}
+
+/**
+ * Decimal numbers separated by commas, such as `1.25,2`. Repeated numbers are
+ * left out.
+ *
+ * @example
+ * const scales = { kind: 'numbers' } as const;
+ */
+export interface ValueKindNumbers extends ValueKindBase {
+  readonly kind: 'numbers';
+}
+
+/**
+ * Any text. Completion offers the suggestions when there are any.
+ *
+ * @example
+ * const branch = { kind: 'text', suggestions: () => ['main'] } as const;
+ */
+export interface ValueKindText extends ValueKindBase {
+  readonly kind: 'text';
+  readonly suggestions?: SuggestionSource;
+}
+
+/**
+ * The path of a file or folder. Completion asks the shell for file names.
+ *
+ * @example
+ * const file = { kind: 'path' } as const;
+ */
+export interface ValueKindPath extends ValueKindBase {
+  readonly kind: 'path';
+}
+
+/** The kind of value that an option or a positional argument takes. */
+export type ValueKind =
+  | ValueKindChoice
+  | ValueKindList
+  | ValueKindNumber
+  | ValueKindNumbers
+  | ValueKindText
+  | ValueKindPath;
+
+/**
+ * An option without a value, such as `--full`. The help option, `-h` or
+ * `--help`, belongs to every command, so no command declares it.
+ *
+ * @example
+ * const full = { long: 'full', description: 'Show the whole output.' } as const;
+ */
+export interface FlagOption {
+  /** The name after `--`, such as `skip-gpu`. */
+  readonly long: string;
+  /** The name after `-`, such as `f`. */
+  readonly short?: string;
+  readonly description: string;
+  readonly value?: undefined;
+}
+
+/**
+ * An option with a value, given as `--kind code` or `--kind=code`.
+ *
+ * @example
+ * const kind = {
+ *   long: 'kind',
+ *   description: 'The kind of change.',
+ *   value: { kind: 'choice', choices: ['markdown', 'code'] },
+ *   placeholder: 'kind',
+ *   required: false,
+ * } as const;
+ */
+export interface ValueOption {
+  /** The name after `--`, such as `kind`. */
+  readonly long: string;
+  /** The name after `-`, such as `k`. */
+  readonly short?: string;
+  readonly description: string;
+  readonly value: ValueKind;
+  /** The value's name in the usage, such as `kind` in `--kind <kind>`. */
+  readonly placeholder: string;
+  readonly required: boolean;
+}
+
+/** An option of a command: a flag, or an option with a value. */
+export type Option = FlagOption | ValueOption;
+
+/**
+ * An argument after the options. A command declares its positional arguments
+ * in order, the optional ones last.
+ *
+ * @example
+ * const target = {
+ *   name: 'target',
+ *   description: 'The target to build.',
+ *   value: { kind: 'choice', choices: ['app', 'cli'] },
+ *   required: false,
+ * } as const;
+ */
+export interface Positional {
+  /** The argument's name in the usage and in the values, such as `branch`. */
+  readonly name: string;
+  readonly description: string;
+  readonly value: ValueKind;
+  readonly required: boolean;
+}
+
+/**
+ * The words that a command passes on to a program, from the end of its own
+ * options and positional arguments to the end of the line. The help adds the
+ * rule for where they start to the description.
+ *
+ * @example
+ * const rest = { placeholder: 'arguments', description: 'Go to the program.' } as const;
+ */
+export interface Rest {
+  /** Their name in the usage, such as `test arguments`. */
+  readonly placeholder: string;
+  readonly description: string;
+}
+
+/** The field that every kind of arguments has. */
+export interface ArgumentsBase {
+  /** Which kind of arguments it is. */
+  readonly kind: ArgumentsKindName;
+}
+
+/**
+ * Subcommands: the command's first argument names one of them, and the words
+ * after it are that subcommand's, such as `run app`. A whole program is one
+ * command with subcommands, nested as deep as needed.
+ *
+ * @example
+ * const programs = {
+ *   kind: 'subcommands',
+ *   placeholder: 'program',
+ *   heading: 'Programs',
+ *   commands: [app, gallery],
+ * } as const;
+ */
+export interface ArgumentsSubcommands extends ArgumentsBase {
+  readonly kind: 'subcommands';
+  /** The subcommand's name in the usage, such as `program`. */
+  readonly placeholder: string;
+  /** The heading of their list in the help, such as `Programs`. */
+  readonly heading: string;
+  readonly commands: readonly Command[];
+}
+
+/**
+ * The command's positional arguments and, when it passes them on, the rest of
+ * the words.
+ *
+ * @example
+ * const none = { kind: 'positionals', positionals: [] } as const;
+ */
+export interface ArgumentsPositionals extends ArgumentsBase {
+  readonly kind: 'positionals';
+  readonly positionals: readonly Positional[];
+  readonly rest?: Rest;
+}
+
+/** What a command takes after its options. */
+export type Arguments = ArgumentsSubcommands | ArgumentsPositionals;
+
+/**
+ * A command's declaration: its name, its texts for the help, its options and
+ * its arguments. Write it `as const`, so that the values that `parse` reads
+ * are typed from it.
+ *
+ * @example
+ * const build = {
+ *   name: 'build',
+ *   summary: 'Build a target.',
+ *   description: 'Build the app or another target.',
+ *   options: { all: { long: 'all', description: 'Build every target.' } },
+ *   arguments: { kind: 'positionals', positionals: [] },
+ * } as const satisfies Command;
+ */
+export interface Command {
+  /**
+   * The word that names it, such as `verify`, or, for the program, the
+   * program's name, such as `bin/dev`.
+   */
+  readonly name: string;
+  /** One line, for the list of its parent's subcommands. */
+  readonly summary: string;
+  /** The help's prose, after the usage line. It may be empty. */
+  readonly description: string;
+  /**
+   * Examples of the words after its name, which the help lists after the
+   * options, each whole on a line of its own after the command's name.
+   */
+  readonly examples?: readonly string[];
+  /** The help's prose after the lists of arguments and options. */
+  readonly epilogue?: string;
+  /**
+   * Whether its parent's help and completion leave it out of the list of
+   * subcommands, as for a command that only programs call. It is still read
+   * when given.
+   */
+  readonly hidden?: boolean;
+  /** Its options, by the names of their values, such as `skipGpu`. */
+  readonly options: Readonly<Record<string, Option>>;
+  readonly arguments: Arguments;
+}

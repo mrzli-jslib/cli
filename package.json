@@ -39,6 +39,10 @@
     "verify": "bun run typecheck && bun run check && bun run test && bun run build",
     "prepare": "bun run build"
   },
+  "dependencies": {
+    "@mrzli-jslib/assert": "link:../assert",
+    "@mrzli-jslib/inspect": "link:../inspect"
+  },
   "devDependencies": {
     "@vitest/coverage-v8": "5.1.2",
     "oxfmt": "0.80.0",

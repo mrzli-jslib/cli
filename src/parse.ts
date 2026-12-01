@@ -1,0 +1,167 @@
+import { ensureNotUndefined } from '@mrzli-jslib/assert';
+
+import type { Command } from './types/declaration';
+import type { ParseResult, UsageError, Values } from './types/results';
+import type { Level, Problem, ScanState } from './types/scan';
+import { helpText, usageText } from './usage';
+import { checkCommand, checkString, checkStrings } from './utils/check';
+import { DEFAULT_WIDTH } from './utils/defaults';
+import { levelsOf, optionName, scanWords, startScan } from './utils/scan';
+
+/**
+ * The exit code for words that a command cannot read, such as an unknown
+ * option.
+ *
+ * @example
+ * process.exitCode = USAGE_EXIT_CODE;
+ */
+export const USAGE_EXIT_CODE = 2;
+
+/**
+ * Reads the words after a command's name by its declaration.
+ *
+ * The command's own options come first, in any order. Its arguments begin at
+ * the first plain word, or after `--`: its subcommand, whose own words follow,
+ * or its positional arguments and then the words it passes on, which are not
+ * read. Before `--`, an option word among the positional arguments is out of
+ * place. `-` alone is a plain word. A help option, `-h` or `--help`, before
+ * the passed-on words asks for the help of the command or subcommand it
+ * follows, whatever else is wrong. Otherwise, the first problem is reported,
+ * followed by the usage of the command or subcommand it is in.
+ *
+ * @param command The command's declaration, written `as const` so that the
+ * values are typed from it.
+ * @param words The words after the command's name.
+ * @param prefix The words that name the command's parents in the usage, such
+ * as `['bin/dev']`. It is empty for the program itself.
+ * @returns The values to run with, the help text, or an error with exit code
+ * `USAGE_EXIT_CODE`. The help and the usage wrap at 80 columns.
+ * @throws {Error} When `command` is not a command declaration, or `words` or
+ * `prefix` is not an array of strings. The message names the part that does
+ * not fit, such as `'words' must be an array of strings, got [1]`.
+ * @example
+ * const result = parse(build, ['--all'], ['bin/dev']);
+ * // { outcome: 'parsed', values: { options: { all: true }, positionals: { target: undefined } } }
+ */
+export function parse<const TCommand extends Command>(
+  command: TCommand,
+  words: readonly string[],
+  prefix: readonly string[],
+): ParseResult<TCommand> {
+  checkCommand(command, 'command');
+  checkStrings(words, 'words');
+  checkStrings(prefix, 'prefix');
+  const state = scanWords(startScan(command, prefix), words, DEFAULT_WIDTH);
+  if (state.help !== undefined) {
+    const { command: asked, prefix: parents } = state.help;
+    return { outcome: 'help', text: helpText(asked, parents, DEFAULT_WIDTH) };
+  }
+  const problem = finalProblem(state);
+  if (problem) {
+    const { command: failed, prefix: parents } = problem.level;
+    return { outcome: 'error', ...errorOf(failed, parents, problem.message, DEFAULT_WIDTH) };
+  }
+  // The values are built from the declaration as Values describes them.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  return { outcome: 'parsed', values: levelValues(levelsOf(state)) as Values<TCommand> };
+}
+
+/**
+ * Gives the error for words that a command cannot take: the problem, the
+ * command's usage and exit code `USAGE_EXIT_CODE`, in the form that `parse`
+ * reports its own problems. A command reports this way the problems that its
+ * declaration cannot express, such as two options that exclude each other.
+ *
+ * @param command The command's declaration.
+ * @param prefix The words that name the command's parents, as for `parse`.
+ * @param problem The problem, as a sentence.
+ * @returns The error, with the usage wrapped at 80 columns.
+ * @throws {Error} When `command` is not a command declaration, `prefix` is not
+ * an array of strings, or `problem` is not a string. The message names the
+ * part that does not fit.
+ * @example
+ * usageError(build, ['bin/dev'], '--all takes no target.');
+ * // { message: '--all takes no target.\nUsage: bin/dev build [--all] [target]', exitCode: 2 }
+ */
+export function usageError(
+  command: Command,
+  prefix: readonly string[],
+  problem: string,
+): UsageError {
+  checkCommand(command, 'command');
+  checkStrings(prefix, 'prefix');
+  checkString(problem, 'problem');
+  return errorOf(command, prefix, problem, DEFAULT_WIDTH);
+}
+
+function errorOf(
+  command: Command,
+  prefix: readonly string[],
+  problem: string,
+  width: number,
+): UsageError {
+  return {
+    message: `${problem}\n${usageText(command, prefix, width)}`,
+    exitCode: USAGE_EXIT_CODE,
+  };
+}
+
+// The first problem: one the scanner found, or else what the words leave
+// missing, from the outermost level in.
+function finalProblem(state: ScanState): Problem | undefined {
+  if (state.problem) {
+    return state.problem;
+  }
+  if (state.pending) {
+    return { message: `${optionName(state.pending.option)} needs a value.`, level: state.current };
+  }
+  for (const level of levelsOf(state)) {
+    const message = missing(level, level === state.current);
+    if (message) {
+      return { message, level };
+    }
+  }
+  return undefined;
+}
+
+// What the level lacks: a required option, a required positional argument or,
+// at the innermost level, its subcommand.
+function missing(level: Level, innermost: boolean): string | undefined {
+  const { options, arguments: declared } = level.command;
+  const option = Object.entries(options).find(
+    ([key, declaredOption]) =>
+      declaredOption.value !== undefined && declaredOption.required && !level.options.has(key),
+  );
+  if (option) {
+    return `Missing option: ${optionName(option[1])}`;
+  }
+  if (declared.kind === 'subcommands') {
+    return innermost ? `No ${declared.placeholder} given.` : undefined;
+  }
+  const positional = declared.positionals
+    .slice(level.positionals.length)
+    .find((candidate) => candidate.required);
+  return positional ? `No ${positional.name} given.` : undefined;
+}
+
+// The values from the outermost level in: its options, and its subcommand's
+// values or its positional arguments and rest.
+function levelValues(levels: readonly Level[]): Readonly<Record<string, unknown>> {
+  const [level, ...inner] = levels;
+  const { command, options: given, positionals, rest } = ensureNotUndefined(level, 'level');
+  const options = Object.fromEntries(
+    Object.entries(command.options).map(([key, option]) => [
+      key,
+      given.get(key) ?? (option.value === undefined ? false : undefined),
+    ]),
+  );
+  const declared = command.arguments;
+  if (declared.kind === 'subcommands') {
+    const subcommand = ensureNotUndefined(inner[0], 'subcommand level');
+    return { options, subcommand: { name: subcommand.command.name, ...levelValues(inner) } };
+  }
+  const byName = Object.fromEntries(
+    declared.positionals.map((positional, index) => [positional.name, positionals[index]]),
+  );
+  return declared.rest ? { options, positionals: byName, rest } : { options, positionals: byName };
+}

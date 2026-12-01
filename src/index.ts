@@ -1,4 +1,6 @@
-// oxlint-disable unicorn/no-empty-file
-// An empty library has no exports yet. The rule reports at line 1, so the
-// file-wide exception must be the first line. Remove these lines with the first
-// export.
+export { complete, completionOutput } from './complete';
+export { parse, USAGE_EXIT_CODE, usageError } from './parse';
+export type * from './types/declaration';
+export type { ArgumentsKindName, ValueKindName } from './types/kinds';
+export type * from './types/results';
+export { help, usage } from './usage';

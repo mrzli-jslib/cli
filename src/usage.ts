@@ -1,0 +1,212 @@
+import type { Command, Option, Positional } from './types/declaration';
+import { checkCommand, checkStrings } from './utils/check';
+import { DEFAULT_WIDTH } from './utils/defaults';
+import { HELP_LONG, HELP_SHORT, optionName } from './utils/scan';
+import { wrapWords } from './utils/wrap';
+
+// The usage texts a declaration gives: the short usage, which an error
+// prints, and the help, which adds the command's own prose and the lists
+// of what it declares. prefix is the words that name the command's parents,
+// such as bin/dev, or bin/dev run for run's subcommands.
+
+// The widest name in a list that its description follows on the same line;
+// a wider one has its description on the next line.
+const WIDEST_NAME = 24;
+
+// The least width a description wraps at, however far the names push it.
+const MINIMUM_ROOM = 30;
+
+// How the words passed on are read, the same for every command that passes
+// them on (parse()).
+const REST_RULE =
+  'They start at the first plain word, or after -- when the first is an option, ' +
+  "and go on as they are, -- and the command's options included.";
+
+const HELP_OPTION: Option = {
+  long: HELP_LONG,
+  short: HELP_SHORT,
+  description: 'Show this help.',
+};
+
+/**
+ * Gives a command's short usage: the words that name it, then its options and
+ * arguments, wrapped at 80 columns under the first of them. A program prints it
+ * after a problem with the words, as `usageError` does.
+ *
+ * @param command The command's declaration.
+ * @param prefix The words that name the command's parents, such as
+ * `['bin/dev']` for the program `bin/dev`'s command `verify`. It is empty for
+ * the program itself.
+ * @returns The usage, on one line or more.
+ * @throws {Error} When `command` is not a command declaration, or `prefix` is
+ * not an array of strings. The message names the part that does not fit, such
+ * as `'command.options.kind.long' must be a non-empty string, got 3`.
+ * @example
+ * usage(verify, ['bin/dev']);
+ * // 'Usage: bin/dev verify [--kind <kind>] [--full]'
+ */
+export function usage(command: Command, prefix: readonly string[]): string {
+  checkCommand(command, 'command');
+  checkStrings(prefix, 'prefix');
+  return usageText(command, prefix, DEFAULT_WIDTH);
+}
+
+/**
+ * Gives a command's help: its usage, its description, the list of its
+ * subcommands or arguments, the list of its options with the help option
+ * last, its examples and its epilogue. The prose and the lists wrap at 80
+ * columns. The examples do not wrap.
+ *
+ * @param command The command's declaration.
+ * @param prefix The words that name the command's parents, as for `usage`.
+ * @returns The help, on several lines.
+ * @throws {Error} When `command` is not a command declaration, or `prefix` is
+ * not an array of strings, as for `usage`.
+ * @example
+ * help(build, ['bin/dev']);
+ * // 'Usage: bin/dev build [--all] [target]\nBuild a target.\n\nArguments: ...'
+ */
+export function help(command: Command, prefix: readonly string[]): string {
+  checkCommand(command, 'command');
+  checkStrings(prefix, 'prefix');
+  return helpText(command, prefix, DEFAULT_WIDTH);
+}
+
+// The usage line, such as "Usage: bin/dev verify [--kind <kind>] [--full]",
+// wrapped at the width under the first option or argument.
+export function usageText(command: Command, prefix: readonly string[], width: number): string {
+  const head = `Usage: ${[...prefix, command.name].join(' ')}`;
+  const indent = ' '.repeat(head.length + 1);
+  return wrapWords([head, ...synopsisParts(command)], width, '', indent).join('\n');
+}
+
+// The usage line, the command's prose, its subcommands or arguments, its
+// options, the help option last, its examples, unwrapped, and the epilogue's
+// prose, the prose wrapped at the width.
+export function helpText(command: Command, prefix: readonly string[], width: number): string {
+  const declared = command.arguments;
+  const listed =
+    declared.kind === 'subcommands'
+      ? [
+          section(
+            width,
+            declared.heading,
+            declared.commands.filter((sub) => !sub.hidden).map((sub) => [sub.name, sub.summary]),
+          ),
+        ]
+      : [
+          section(width, 'Arguments', [
+            ...declared.positionals.map((positional): readonly [string, string] => [
+              positionalForm(positional),
+              positional.description,
+            ]),
+            ...(declared.rest
+              ? [
+                  [
+                    `[${declared.rest.placeholder}]`,
+                    `${declared.rest.description} ${REST_RULE}`,
+                  ] as const,
+                ]
+              : []),
+          ]),
+        ];
+  const options = section(
+    width,
+    'Options',
+    [...Object.values(command.options), HELP_OPTION].map((option) => [
+      optionForm(option, true),
+      option.description,
+    ]),
+  );
+  const head = [usageText(command, prefix, width), wrapText(command.description, width)];
+  const name = [...prefix, command.name].join(' ');
+  const examples = command.examples?.length
+    ? ['Examples:', ...command.examples.map((example) => `  ${name} ${example}`)].join('\n')
+    : '';
+  return [
+    head.filter(Boolean).join('\n'),
+    ...listed,
+    options,
+    examples,
+    wrapText(command.epilogue ?? '', width),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+function synopsisParts(command: Command): readonly string[] {
+  const options = Object.values(command.options).map((option) => {
+    const form = optionForm(option, false);
+    return option.value !== undefined && option.required ? form : `[${form}]`;
+  });
+  const declared = command.arguments;
+  if (declared.kind === 'subcommands') {
+    return [...options, `<${declared.placeholder}>`, '[arguments]'];
+  }
+  return [
+    ...options,
+    ...declared.positionals.map(positionalForm),
+    ...(declared.rest ? [`[${declared.rest.placeholder}]`] : []),
+  ];
+}
+
+// An option as the usage shows it: --kind <kind>, --only <part>[,<part>...],
+// or with its short name in the option list, -h, --help.
+function optionForm(option: Option, withShort: boolean): string {
+  const name =
+    withShort && option.short !== undefined
+      ? `-${option.short}, ${optionName(option)}`
+      : optionName(option);
+  if (option.value === undefined) {
+    return name;
+  }
+  const value = `<${option.placeholder}>`;
+  return option.value.kind === 'list' || option.value.kind === 'numbers'
+    ? `${name} ${value}[,${value}...]`
+    : `${name} ${value}`;
+}
+
+function positionalForm(positional: Positional): string {
+  return positional.required ? `<${positional.name}>` : `[${positional.name}]`;
+}
+
+// A list under its heading, each name followed by its description, the
+// descriptions' lines aligned and wrapped at the width; empty without
+// entries.
+function section(
+  width: number,
+  heading: string,
+  entries: ReadonlyArray<readonly [string, string]>,
+): string {
+  if (!entries.length) {
+    return '';
+  }
+  const column = Math.max(
+    ...entries.map(([name]) => name.length).filter((length) => length <= WIDEST_NAME),
+    0,
+  );
+  const indent = ' '.repeat(2 + column + 2);
+  const room = Math.max(width - indent.length, MINIMUM_ROOM);
+  const lines = entries.flatMap(([name, description]) => {
+    const [first = '', ...more] = wrapText(description, room).split('\n');
+    const rest = more.map((line) => `${indent}${line}`);
+    const entryLines =
+      name.length > column
+        ? [`  ${name}`, `${indent}${first}`, ...rest]
+        : [`  ${name.padEnd(column)}  ${first}`, ...rest];
+    return entryLines.map((line) => line.trimEnd());
+  });
+  return [`${heading}:`, ...lines].join('\n');
+}
+
+// The text's lines wrapped at the width, each further line of a line keeping
+// its leading spaces. A word wider than the width stays whole.
+function wrapText(text: string, width: number): string {
+  return text
+    .split('\n')
+    .flatMap((line) => {
+      const lead = line.slice(0, line.length - line.trimStart().length);
+      return wrapWords(line.slice(lead.length).split(' '), width, lead, lead);
+    })
+    .join('\n');
+}

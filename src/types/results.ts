@@ -1,0 +1,177 @@
+import type {
+  ArgumentsPositionals,
+  ArgumentsSubcommands,
+  Command,
+  Option,
+  Positional,
+  ValueKindChoice,
+  ValueKindList,
+  ValueKindNumber,
+  ValueKindNumbers,
+  ValueOption,
+} from './declaration';
+
+// The typed values that a declaration's words are read into, inferred from a
+// declaration written as const.
+
+type Presence<TRequired, TValue> = TRequired extends true ? TValue : TValue | undefined;
+
+// A value of its kind: a choice, the list's choices, a number, the numbers of
+// a list, or the text of a free value or a path.
+type KindValue<TKind> =
+  TKind extends ValueKindChoice<infer TChoice>
+    ? TChoice
+    : TKind extends ValueKindList<infer TChoice>
+      ? readonly TChoice[]
+      : TKind extends ValueKindNumber
+        ? number
+        : TKind extends ValueKindNumbers
+          ? readonly number[]
+          : string;
+
+// A flag is whether it was given. Another option's value is undefined when it
+// was not given, unless it is required.
+type OptionValue<TOption extends Option> = TOption extends ValueOption
+  ? Presence<TOption['required'], KindValue<TOption['value']>>
+  : boolean;
+
+type OptionValues<TOptions extends Readonly<Record<string, Option>>> = {
+  readonly [TKey in keyof TOptions]: OptionValue<TOptions[TKey]>;
+};
+
+type PositionalValues<TList extends readonly Positional[]> = {
+  readonly [TPositional in TList[number] as TPositional['name']]: Presence<
+    TPositional['required'],
+    KindValue<TPositional['value']>
+  >;
+};
+
+type ArgumentValues<TArguments> = TArguments extends ArgumentsSubcommands
+  ? { readonly subcommand: SubcommandValues<TArguments['commands'][number]> }
+  : TArguments extends ArgumentsPositionals
+    ? { readonly positionals: PositionalValues<TArguments['positionals']> } & (TArguments extends {
+        readonly rest: object;
+      }
+        ? { readonly rest: readonly string[] }
+        : unknown)
+    : never;
+
+/**
+ * The subcommand given, with its name and its own values. For a union of
+ * commands, it is the union of their values, so a check of `name` narrows it.
+ *
+ * @example
+ * type Given = SubcommandValues<typeof build | typeof verify>;
+ * // { name: 'build'; options: ...; positionals: ... } | { name: 'verify'; ... }
+ */
+export type SubcommandValues<TCommand> = TCommand extends Command
+  ? { readonly name: TCommand['name'] } & Values<TCommand>
+  : never;
+
+/**
+ * The values of a command's words, typed from its declaration: `options`, by
+ * the names the declaration gives them, and either `subcommand`, the values of
+ * the subcommand given, or `positionals`, by their names, and `rest`, when the
+ * command passes words on. A flag is `true` when given. Any other option or
+ * positional argument is `undefined` when not given, unless it is required.
+ *
+ * @example
+ * type BuildValues = Values<typeof build>;
+ * // { options: { all: boolean }; positionals: { target: 'app' | 'cli' | undefined } }
+ */
+export type Values<TCommand extends Command> = {
+  readonly options: OptionValues<TCommand['options']>;
+} & ArgumentValues<TCommand['arguments']>;
+
+/**
+ * An error to print, with the exit code to end with.
+ *
+ * @example
+ * const error: UsageError = { message: 'Unknown option: --x\nUsage: bin/dev', exitCode: 2 };
+ */
+export interface UsageError {
+  /** The problem, then the command's usage, on lines of their own. */
+  readonly message: string;
+  readonly exitCode: number;
+}
+
+/** The field that every result of `parse` has. */
+export interface ParseResultBase {
+  /** Which result it is. */
+  readonly outcome: 'parsed' | 'help' | 'error';
+}
+
+/**
+ * The values to run the command with.
+ *
+ * @example
+ * const result: ParseResultParsed<typeof build> = {
+ *   outcome: 'parsed',
+ *   values: { options: { all: false }, positionals: { target: 'app' } },
+ * };
+ */
+export interface ParseResultParsed<TCommand extends Command> extends ParseResultBase {
+  readonly outcome: 'parsed';
+  readonly values: Values<TCommand>;
+}
+
+/**
+ * The help that the words asked for, to print, ending with exit code 0.
+ *
+ * @example
+ * const result: ParseResultHelp = { outcome: 'help', text: 'Usage: bin/dev build' };
+ */
+export interface ParseResultHelp extends ParseResultBase {
+  readonly outcome: 'help';
+  readonly text: string;
+}
+
+/**
+ * Words the command cannot read: the error to print, with its exit code.
+ *
+ * @example
+ * const result: ParseResultError = {
+ *   outcome: 'error',
+ *   message: 'Unknown option: --x\nUsage: bin/dev build [--all]',
+ *   exitCode: 2,
+ * };
+ */
+export interface ParseResultError extends ParseResultBase, UsageError {
+  readonly outcome: 'error';
+}
+
+/** What reading a command's words gives: its values, the help, or an error. */
+export type ParseResult<TCommand extends Command> =
+  | ParseResultParsed<TCommand>
+  | ParseResultHelp
+  | ParseResultError;
+
+/** The field that every completion has. */
+export interface CompletionBase {
+  /** Which completion it is. */
+  readonly kind: 'files' | 'words';
+}
+
+/**
+ * The shell completes file names, for a path.
+ *
+ * @example
+ * const completion: CompletionFiles = { kind: 'files' };
+ */
+export interface CompletionFiles extends CompletionBase {
+  readonly kind: 'files';
+}
+
+/**
+ * The whole words that can replace the word being typed.
+ *
+ * @example
+ * const completion: CompletionWords = { kind: 'words', words: ['--kind=code'] };
+ */
+export interface CompletionWords extends CompletionBase {
+  readonly kind: 'words';
+  readonly words: readonly string[];
+}
+
+/** What can come next on a half-typed line. */
+export type Completion = CompletionFiles | CompletionWords;
