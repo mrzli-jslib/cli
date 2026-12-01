@@ -1,0 +1,80 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "oxc", "unicorn", "import", "promise", "vitest"],
+  "options": {
+    "typeAware": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "rules": {
+    "curly": ["error", "all"],
+    "unicorn/no-null": "error",
+    "unicorn/switch-case-braces": "error",
+    "no-case-declarations": "error",
+    "import/no-default-export": "error",
+    "import/extensions": ["error", "never", { "ignorePackages": true }],
+    "id-length": ["error", { "min": 2 }],
+    "no-restricted-properties": [
+      "error",
+      {
+        "object": "Math",
+        "property": "random",
+        "message": "Do not read Math.random directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+      },
+      {
+        "object": "Date",
+        "property": "now",
+        "message": "Do not read Date.now directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+      },
+      {
+        "object": "performance",
+        "property": "now",
+        "message": "Do not read performance.now directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+      },
+      {
+        "object": "crypto",
+        "property": "randomUUID",
+        "message": "Do not read crypto.randomUUID directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+      },
+      {
+        "object": "crypto",
+        "property": "getRandomValues",
+        "message": "Do not read crypto.getRandomValues directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+      },
+      {
+        "object": "process",
+        "property": "env",
+        "message": "Do not read process.env directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+      },
+      {
+        "object": "process",
+        "property": "argv",
+        "message": "Do not read process.argv directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+      },
+      {
+        "object": "process",
+        "property": "cwd",
+        "message": "Do not read process.cwd directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+      }
+    ],
+    "typescript/consistent-type-definitions": ["error", "interface"],
+    "unicorn/filename-case": ["error", { "case": "kebabCase" }],
+    "vitest/valid-title": [
+      "warn",
+      {
+        "allowArguments": true
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["*.config.ts"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    }
+  ]
+}

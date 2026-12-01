@@ -1,0 +1,51 @@
+{
+  "name": "@mrzli-jslib/cli",
+  "version": "0.0.0",
+  "description": "Declare command-line commands once to parse, document and complete them.",
+  "homepage": "https://github.com/mrzli-jslib/cli#readme",
+  "bugs": {
+    "url": "https://github.com/mrzli-jslib/cli/issues"
+  },
+  "license": "MIT",
+  "author": "Goran Mržljak <goran.mrzljak@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mrzli-jslib/cli.git"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@mrzli-jslib/source": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "tsc --noEmit",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "lint": "oxlint --deny-warnings",
+    "lint:fix": "oxlint --fix --deny-warnings",
+    "fix": "bun run fmt && bun run lint:fix",
+    "check": "bun run fmt:check && bun run lint",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "verify": "bun run typecheck && bun run check && bun run test && bun run build",
+    "prepare": "bun run build"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "5.1.2",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "tsdown": "0.23.7",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
