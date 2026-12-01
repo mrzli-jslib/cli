@@ -2,4 +2,16 @@
 
 Potential work, found by comparing the code with `docs/conventions/shared/`.
 
-None yet.
+## 1. Check a declaration's consistency
+
+The exported functions check a declaration's shape, but not its consistency.
+These mistakes pass the check and give confusing behavior:
+
+- two options or two subcommands with the same name,
+- an option named `help` or `h`, which the help option shadows,
+- a required positional argument after an optional one,
+- a subcommand named `__complete`, which `read` takes as the completion
+  request.
+
+A check would throw with the path of the part at fault, as the shape check
+does.
