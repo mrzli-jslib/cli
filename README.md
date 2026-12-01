@@ -2,17 +2,233 @@
 
 Declare command-line commands once to parse, document and complete them.
 
+A program declares its commands as data: their options, their arguments and the texts for their help. From that one declaration, the library reads the words of a command line into typed values, writes the usage and help texts, and completes a half-typed line for the shell. It runs no command, reads no process state and prints nothing. The program does that with what the library returns.
+
+## Usage
+
+A program is one command whose subcommands are its commands, nested as deep as needed. Write the declaration `as const`, so that the values are typed from it:
+
+```ts
+import type { Command } from '@mrzli-jslib/cli';
+
+import { listBranches } from './git';
+
+const build = {
+  name: 'build',
+  summary: 'Build a target.',
+  description: 'Build the app or another target.',
+  options: {
+    release: { long: 'release', short: 'r', description: 'Build with optimizations.' },
+  },
+  arguments: {
+    kind: 'positionals',
+    positionals: [
+      {
+        name: 'target',
+        description: 'The target to build.',
+        value: { kind: 'choice', choices: ['app', 'cli'] },
+        required: false,
+      },
+    ],
+  },
+} as const satisfies Command;
+
+const integrate = {
+  name: 'integrate',
+  summary: "Bring a helper's branch onto this one.",
+  description: '',
+  options: {},
+  arguments: {
+    kind: 'positionals',
+    positionals: [
+      {
+        name: 'branch',
+        description: 'The branch to bring in.',
+        value: { kind: 'text', suggestions: listBranches },
+        required: true,
+      },
+    ],
+  },
+} as const satisfies Command;
+
+export const program = {
+  name: 'bin/dev',
+  summary: "The project's commands.",
+  description: '',
+  epilogue: 'bin/dev <command> --help describes a command.',
+  options: {},
+  arguments: {
+    kind: 'subcommands',
+    placeholder: 'command',
+    heading: 'Commands',
+    commands: [build, integrate],
+  },
+} as const satisfies Command;
+```
+
+`listBranches` returns a promise of Git's branch names. The program's `dev.ts` reads the words, calls `read` and acts on its result. It maps each command's name to the function that runs it, so that help and completion load only the declarations:
+
+```ts
+import { read } from '@mrzli-jslib/cli';
+
+import { program } from './commands';
+
+const result = await read(program, process.argv.slice(2), process.stdout.columns ?? 80);
+switch (result.outcome) {
+  case 'completion': {
+    process.stdout.write(result.text);
+    break;
+  }
+  case 'help': {
+    process.stdout.write(`${result.text}\n`);
+    break;
+  }
+  case 'error': {
+    process.stderr.write(`${result.message}\n`);
+    process.exitCode = result.exitCode;
+    break;
+  }
+  case 'parsed': {
+    const { subcommand } = result.values;
+    if (subcommand.name === 'build') {
+      // subcommand.options.release is a boolean, and
+      // subcommand.positionals.target is 'app' | 'cli' | undefined.
+      await (await import('./build')).run(subcommand);
+    } else {
+      await (await import('./integrate')).run(subcommand);
+    }
+    break;
+  }
+}
+```
+
+## Declarations
+
+A `Command` has a `name`, a one-line `summary` for its parent's list, a `description` for its help, and optionally `examples`, an `epilogue` and `hidden`. A hidden command is left out of its parent's help and completion, but it is still read when given.
+
+`options` maps the name of each option's value, such as `skipGpu`, to its declaration:
+
+- A flag, such as `{ long: 'skip-gpu', description: '...' }`, is `true` when given and `false` otherwise.
+- An option with a value also has `value`, a `placeholder` for the usage and `required`. It is given as `--kind code` or `--kind=code`. An option that is not required is `undefined` when not given.
+- `short` adds a one-dash name, such as `-r`. Short options are not bundled, so `-ab` is unknown.
+- Every command has the help option, `-h` and `--help`, without declaring it.
+
+`arguments` is one of these:
+
+- `{ kind: 'subcommands', placeholder, heading, commands }`: the first argument names a subcommand, and the words after it are that subcommand's.
+- `{ kind: 'positionals', positionals, rest? }`: positional arguments in order, the optional ones last, and with `rest`, the words that the command passes on to a program.
+
+A value has one of these kinds:
+
+| Kind      | Example        | Value                             | Completion                |
+| --------- | -------------- | --------------------------------- | ------------------------- |
+| `choice`  | `code`         | one of `choices`                  | the choices               |
+| `list`    | `unit,quick`   | choices of `choices`, in an array | the next choice           |
+| `number`  | `1.25`         | a number                          | nothing                   |
+| `numbers` | `1.25,2`       | numbers, in an array              | nothing                   |
+| `text`    | `feature-a`    | the text                          | the `suggestions`, if any |
+| `path`    | `src/index.ts` | the text                          | file names, by the shell  |
+
+A text value's `suggestions` is a function that returns the suggestions, or a promise of them, such as Git's branch names. The library calls it only during completion.
+
+## How the words are read
+
+- A command's own options come first, in any order. Its arguments begin at the first plain word, or after `--`.
+- After a subcommand's name, the words are the subcommand's. A parent's option after the subcommand's name is unknown to the subcommand.
+- The passed-on words begin after the positional arguments. They are not read, so they may hold `--` and the command's own option names.
+- Before `--`, an option word where a positional argument is due is out of place. After `--`, a word that starts with `-` is an argument. `-` alone is a plain word.
+- A help option before the passed-on words asks for the help of the command or subcommand it follows, whatever else is wrong.
+- Otherwise, the first problem is reported, followed by the usage of the command or subcommand it is in, with exit code 2.
+
+## Completion
+
+The completion follows Archon's contract. A shell's completion function runs the program with `__complete` and the words after the program's name, the last one being typed and possibly empty. The program prints `files` on one line when the shell should complete file names, or `words` and then one whole word per line.
+
+Completion offers:
+
+- on an empty word, the subcommands, leaving out hidden ones, or the values of the next positional argument,
+- once the word starts with `-`, while the command's options may still come, the options in their long form with `--help`, leaving out those already given; an option with a value is offered as `--name=`, except a path option,
+- after an option with a value, or after `--name=`, that option's values,
+- nothing after a problem, such as an unknown option, and nothing for the words that a command passes on.
+
+A program cannot declare a command named `__complete`, because `read` takes that first word as the request.
+
+## Errors
+
+The exported functions check their arguments, including the whole declaration, and throw an `Error` for invalid input. The message names the part that does not fit, says what it must be and ends with the received value, as in `'command.options.kind.long' must be a non-empty string, got 3`. A completion's promise also rejects when a suggestion source throws or rejects.
+
+A problem with the words is not an exception. `parse` and `read` return it as an error with its exit code.
+
 ## API
 
-- `parse(program, words, width = 80)` reads a program's words by its declaration.
-- `usageError(command, prefix, problem, width = 80)` gives a command's own usage error.
-- `USAGE_EXIT_CODE` is the exit code of a usage error, 2.
-- `usage(command, prefix, width = 80)` and `help(command, prefix, width = 80)`
-  give the usage texts, wrapped at the width.
-- `complete(command, words)` completes a half-typed line.
-- `completionOutput(completion)` formats a completion for Archon's contract.
-- The types `Command` and its parts describe a declaration, and `Values`,
-  `ParseResult` and `Completion` the results.
+### `read`
+
+`read(program, words, width = 80)` reads a program's words and gives a promise of what to do:
+
+- `{ outcome: 'parsed', values }`: run with the typed values.
+- `{ outcome: 'help', text }`: print the help and end with exit code 0.
+- `{ outcome: 'error', message, exitCode }`: print the error and end with the exit code.
+- `{ outcome: 'completion', text }`: print the text, when the first word is `__complete`.
+
+`width` is where the help and the usage wrap, such as the terminal's width.
+
+```ts
+await read(program, ['__complete', 'bu']);
+// { outcome: 'completion', text: 'words\nbuild\n' }
+```
+
+### `parse`
+
+`parse(program, words, width = 80)` reads a program's words as `read` does, without the completion request, and returns the result at once.
+
+```ts
+parse(program, ['build', '-r', 'app']);
+// { outcome: 'parsed', values: { options: {}, subcommand: {
+//   name: 'build', options: { release: true }, positionals: { target: 'app' } } } }
+```
+
+### `complete`
+
+`complete(program, words)` gives a promise of the completion of a half-typed line: `{ kind: 'files' }` or `{ kind: 'words', words }`.
+
+```ts
+await complete(program, ['build', '--']);
+// { kind: 'words', words: ['--release', '--help'] }
+```
+
+### `completionOutput`
+
+`completionOutput(completion)` formats a completion as Archon's contract prints it.
+
+```ts
+completionOutput({ kind: 'words', words: ['app', 'cli'] });
+// 'words\napp\ncli\n'
+```
+
+### `usage` and `help`
+
+`usage(command, prefix, width = 80)` gives a command's usage line, and `help(command, prefix, width = 80)` its whole help. `prefix` is the words that name the command's parents, empty for the program itself.
+
+```ts
+usage(build, ['bin/dev']);
+// 'Usage: bin/dev build [--release] [target]'
+```
+
+### `usageError` and `USAGE_EXIT_CODE`
+
+`usageError(command, prefix, problem, width = 80)` gives a problem that the declaration cannot express, such as two options that exclude each other, in the form of `parse`'s errors. `USAGE_EXIT_CODE` is its exit code, 2.
+
+```ts
+usageError(build, ['bin/dev'], 'No target is built in release.');
+// { message: 'No target is built in release.\nUsage: bin/dev build [--release] [target]', exitCode: 2 }
+```
+
+### Types
+
+- `Command`, with `Option` (`FlagOption` or `ValueOption`), `Arguments` (`ArgumentsSubcommands` or `ArgumentsPositionals`), `Positional`, `Rest`, `ValueKind` (`ValueKindChoice`, `ValueKindList`, `ValueKindNumber`, `ValueKindNumbers`, `ValueKindText` or `ValueKindPath`) and `SuggestionSource`, describe a declaration.
+- `Values<TCommand>` is the typed values of a command's words, and `SubcommandValues<TCommand>` those of the subcommand given.
+- `ReadResult<TCommand>` is what `read` gives, and `ParseResult<TCommand>` what `parse` gives. `UsageError` is an error with its exit code.
+- `Completion` is `CompletionFiles` or `CompletionWords`.
 
 ## License
 

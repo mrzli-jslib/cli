@@ -61,12 +61,21 @@ export async function complete(command: Command, words: readonly string[]): Prom
  */
 export function completionOutput(completion: Completion): string {
   checkCompletion(completion, 'completion');
+  return formatCompletion(completion);
+}
+
+// completionOutput() for a completion already checked.
+export function formatCompletion(completion: Completion): string {
   return completion.kind === 'files'
     ? 'files\n'
     : ['words', ...completion.words].map((line) => `${line}\n`).join('');
 }
 
-async function completeWords(command: Command, words: readonly string[]): Promise<Completion> {
+// complete() for arguments already checked.
+export async function completeWords(
+  command: Command,
+  words: readonly string[],
+): Promise<Completion> {
   const typed = words.at(-1) ?? '';
   // The width only shapes the problems' texts, which completion does not show.
   const state = scanWords(startScan(command, []), words.slice(0, -1), DEFAULT_WIDTH);

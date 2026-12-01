@@ -55,6 +55,15 @@ export function parse<const TCommand extends Command>(
   checkCommand(command, 'command');
   checkStrings(words, 'words');
   checkWidth(width, 'width');
+  return parseWords(command, words, width);
+}
+
+// parse() for arguments already checked.
+export function parseWords<const TCommand extends Command>(
+  command: TCommand,
+  words: readonly string[],
+  width: number,
+): ParseResult<TCommand> {
   const state = scanWords(startScan(command, []), words, width);
   if (state.help !== undefined) {
     const { command: asked, prefix: parents } = state.help;

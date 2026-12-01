@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
-import type { SubcommandValues, Values } from '../../../src/types/results';
+import type { ReadResult, SubcommandValues, Values } from '../../../src/types/results';
 import { build, copy, devCommand, run, test as testCommand, verify } from '../test-commands';
 
 describe('results', () => {
@@ -83,6 +83,19 @@ describe('results', () => {
         | ({ readonly name: 'build' } & Values<typeof build>)
         | ({ readonly name: 'verify' } & Values<typeof verify>)
       >();
+    });
+  });
+
+  describe('ReadResult', () => {
+    it('is a parse result or the completion text', () => {
+      type Actual = ReadResult<typeof build>;
+      expectTypeOf<Actual['outcome']>().toEqualTypeOf<'parsed' | 'help' | 'error' | 'completion'>();
+      expectTypeOf<Extract<Actual, { readonly outcome: 'parsed' }>['values']>().toEqualTypeOf<
+        Values<typeof build>
+      >();
+      expectTypeOf<
+        Extract<Actual, { readonly outcome: 'completion' }>['text']
+      >().toEqualTypeOf<string>();
     });
   });
 });
