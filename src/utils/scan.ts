@@ -107,8 +107,9 @@ function scanWord(state: ScanState, word: string): ScanState {
     return setValue({ ...state, pending: undefined }, key, option, word);
   }
   const level = state.current;
-  // A -- where the passed-on words are due still only marks their start, so
-  // that it does not go on.
+  // The first -- ends the command's own words when it passes words on, and
+  // only the options otherwise. Where the passed-on words are due it only
+  // marks their start. A later -- is a word like any other.
   if (!level.dashed && level.rest.length === 0 && word === '--') {
     return { ...state, current: { ...level, dashed: true } };
   }
@@ -169,6 +170,11 @@ function scanArgument(state: ScanState, word: string): ScanState {
       outer: [...state.outer, level],
       current: enter(subcommand, [...level.prefix, level.command.name]),
     };
+  }
+  // After --, a command that passes words on has no own words left: they are
+  // all passed on, the positional arguments not yet given staying unset.
+  if (level.dashed && declared.rest) {
+    return { ...state, current: { ...level, rest: [...level.rest, word] } };
   }
   const positional = declared.positionals[level.positionals.length];
   if (positional) {

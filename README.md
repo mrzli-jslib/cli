@@ -134,8 +134,9 @@ A text value's `suggestions` is a function that returns the suggestions, or a pr
 ## How the words are read
 
 - A command's options may come before, between and after its positional arguments, in any order, as in git, npm and cargo. A word that starts with `-` is an option word, except `-` alone, which is a plain word.
-- `--` ends the options. After it, every word is a positional argument or a passed-on word, also one that starts with `-`.
-- The passed-on words begin at the first word after the positional arguments are all given, also one that starts with `-`. A command without positional arguments passes on from its first plain word, or after `--`. A `--` where the passed-on words begin only marks their start. From there no word is read, so the passed-on words may hold `--` and the command's own option names.
+- `--` ends the options. After it, in a command without passed-on words, every word is a positional argument, also one that starts with `-`.
+- In a command with passed-on words, `--` ends the command's own words too: every word after it is passed on, also one that starts with `-` or is `--`. The positional arguments not given before it stay unset, or are missing if required. For `test [<target>] [<pytest options>]`, `test -- -x` gives no target and passes on `-x`. A positional value that starts with `-` therefore cannot follow `--` there, but can be written another way, such as `./-draft.py`.
+- The passed-on words begin at the first word after the positional arguments are all given, also one that starts with `-`, or after `--`. A command without positional arguments passes on from its first plain word, or after `--`. A `--` where the passed-on words begin only marks their start. From there no word is read, so the passed-on words may hold `--` and the command's own option names.
 - An option belongs to the command it is given at. A parent's options come before its subcommand's name. After the name, the words are the subcommand's, so a parent's option there is unknown to the subcommand.
 - A help option, `-h` or `--help`, wherever an option may come, asks for the help of the command or subcommand it is given at, whatever else is wrong.
 - Otherwise, the first problem is reported, followed by the usage of the command or subcommand it is in, with exit code 2.
@@ -149,7 +150,7 @@ Completion offers:
 - on an empty word, the subcommands, leaving out hidden ones, or the values of the next positional argument,
 - once the word starts with `-`, until `--` or the passed-on words, the options in their long form with `--help`, leaving out those already given; an option with a value is offered as `--name=`, except a path option,
 - after an option with a value, or after `--name=`, that option's values,
-- nothing after a problem, such as an unknown option, and nothing for the words that a command passes on.
+- nothing after a problem, such as an unknown option, and nothing for the words that a command passes on, nor after the `--` that begins them.
 
 A program must not declare a command named `__complete`, because `read` takes that first word as the request.
 

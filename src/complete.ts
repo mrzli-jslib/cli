@@ -34,7 +34,7 @@ const FILES: Completion = { kind: 'files' };
  * except a path option. A list of choices completes its last choice. A path
  * asks the shell for file names. Completion offers nothing after a problem
  * with the words, such as an unknown option, and nothing for the words that the
- * command passes on.
+ * command passes on, nor after the `--` that begins them.
  *
  * @param command The command's declaration.
  * @param words The words after the command's name, the last one being typed.
@@ -136,6 +136,10 @@ async function argumentCompletion(level: Level, typed: string): Promise<Completi
       declared.commands.filter((command) => !command.hidden).map((command) => command.name),
       typed,
     );
+  }
+  // After --, a command that passes words on has nothing of its own to offer.
+  if (level.dashed && declared.rest) {
+    return NOTHING;
   }
   const positional = declared.positionals[level.positionals.length];
   return positional ? await valueCompletion(positional.value, typed, '') : NOTHING;

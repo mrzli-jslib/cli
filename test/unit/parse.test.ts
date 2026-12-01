@@ -13,6 +13,7 @@ import {
   devCommand,
   exec,
   integrate,
+  pytest,
   run,
   test as testCommand,
   verify,
@@ -561,13 +562,32 @@ describe('parse', () => {
           expect(actual).toEqual(['--']);
         });
 
-        it('fill the positional arguments first after --', () => {
-          const actual = subcommandOf(parseIn(exec, ['--', 'dev', '--verbose']));
-          expect(actual).toMatchObject({
-            options: { verbose: false },
-            positionals: { environment: 'dev' },
-            rest: ['--verbose'],
+        it('leave an optional positional argument unset after --', () => {
+          const actual = subcommandOf(parseIn(pytest, ['--', '-x']));
+          expect(actual).toEqual({
+            name: 'pytest',
+            options: {},
+            positionals: { target: undefined },
+            rest: ['-x'],
           });
+        });
+
+        it('keep a positional argument given before --', () => {
+          const actual = subcommandOf(parseIn(pytest, ['core', '--', '-x', '--', 'y']));
+          expect(actual).toMatchObject({
+            positionals: { target: 'core' },
+            rest: ['-x', '--', 'y'],
+          });
+        });
+
+        it('pass on a word after -- that the positional argument would refuse', () => {
+          const actual = subcommandOf(parseIn(pytest, ['--', 'other']));
+          expect(actual).toMatchObject({ positionals: { target: undefined }, rest: ['other'] });
+        });
+
+        it('leave a required positional argument missing after --', () => {
+          const actual = errorOf(parseIn(exec, ['--', 'dev']));
+          expect(actual.message).toMatch(/^No environment given\./);
         });
 
         it('may start with - alone, a plain word', () => {

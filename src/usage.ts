@@ -23,6 +23,7 @@ const REST_RULE =
 const REST_AFTER_POSITIONALS_RULE =
   'They start at the first word after the positional arguments, also one that starts with -, ' +
   'except a -- there, which only marks their start, ' +
+  'or at a -- before that, which leaves the positional arguments not given unset, ' +
   "and go on as they are, -- and the command's options included.";
 
 const HELP_OPTION: Option = {

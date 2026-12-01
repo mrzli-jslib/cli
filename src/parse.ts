@@ -24,7 +24,10 @@ export const USAGE_EXIT_CODE = 2;
  * the subcommand given, with its name and its own values.
  *
  * A command's options may come before, between and after its positional
- * arguments, in any order. `--` ends them, and `-` alone is a plain word. The
+ * arguments, in any order. `--` ends them, and `-` alone is a plain word. In a
+ * command that passes words on, `--` also ends its own words: all the words
+ * after it are passed on, and the positional arguments not given before it
+ * stay unset, or are missing if required. The
  * words the command passes on, which are not read, begin at the first word
  * after its positional arguments are all given, also one that starts with
  * `-`, or at its first plain word when it has none. A parent's options come

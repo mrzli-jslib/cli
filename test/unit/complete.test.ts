@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { complete, completionOutput } from '../../src/complete';
 import type { Command } from '../../src/types/declaration';
 import type { Completion } from '../../src/types/results';
-import { devCommand, exec } from './test-commands';
+import { devCommand, exec, pytest } from './test-commands';
 
 // The completion's words, or 'files' when it asks the shell for file names.
 async function completed(words: readonly string[]): Promise<readonly string[] | 'files'> {
@@ -321,6 +321,11 @@ describe('complete', () => {
             input: ['--', 'dev', '-'],
             expected: [],
           },
+          {
+            description: 'offers none of the positional arguments after --',
+            input: ['--', ''],
+            expected: [],
+          },
         ];
         for (const { description, input, expected } of EXEC_EXAMPLES) {
           it(description, async () => {
@@ -328,6 +333,18 @@ describe('complete', () => {
             expect(actual).toEqual({ kind: 'words', words: expected });
           });
         }
+      });
+
+      describe('positional arguments of a command with passed-on words', () => {
+        it('offers the next one before --', async () => {
+          const actual = await complete(pytest, ['']);
+          expect(actual).toEqual({ kind: 'words', words: ['core', 'cli'] });
+        });
+
+        it('offers none after --', async () => {
+          const actual = await complete(pytest, ['--', '']);
+          expect(actual).toEqual({ kind: 'words', words: [] });
+        });
       });
 
       describe('after a problem', () => {

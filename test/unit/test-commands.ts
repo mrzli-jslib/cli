@@ -263,6 +263,26 @@ export const exec = {
   },
 } as const;
 
+// Made up, for an optional positional argument followed by passed-on words.
+export const pytest = {
+  name: 'pytest',
+  summary: 'Run the tests.',
+  description: 'Run the tests of a target, or of every unit.',
+  options: {},
+  arguments: {
+    kind: 'positionals',
+    positionals: [
+      {
+        name: 'target',
+        description: 'The unit to test.',
+        value: { kind: 'choice', choices: ['core', 'cli'] },
+        required: false,
+      },
+    ],
+    rest: { placeholder: 'pytest options', description: 'The options of pytest.' },
+  },
+} as const;
+
 // A command only for programs to call, which the help and the completion
 // leave out.
 export const hiddenCommand = {
