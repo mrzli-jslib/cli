@@ -25,6 +25,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
+    "setup": "bun scripts/setup.ts",
     "build": "tsdown",
     "dev": "tsdown --watch",
     "typecheck": "tsc --noEmit",
@@ -40,8 +41,8 @@
     "prepare": "bun run build"
   },
   "dependencies": {
-    "@mrzli-jslib/assert": "link:../assert",
-    "@mrzli-jslib/inspect": "link:../inspect"
+    "@mrzli-jslib/assert": "link:.links/mrzli-jslib/assert",
+    "@mrzli-jslib/inspect": "link:.links/mrzli-jslib/inspect"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "5.1.2",

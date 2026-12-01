@@ -5,8 +5,8 @@
     "": {
       "name": "@mrzli-jslib/cli",
       "dependencies": {
-        "@mrzli-jslib/assert": "link:../assert",
-        "@mrzli-jslib/inspect": "link:../inspect",
+        "@mrzli-jslib/assert": "link:.links/mrzli-jslib/assert",
+        "@mrzli-jslib/inspect": "link:.links/mrzli-jslib/inspect",
       },
       "devDependencies": {
         "@vitest/coverage-v8": "5.1.2",
@@ -36,9 +36,9 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@mrzli-jslib/assert": ["@mrzli-jslib/assert@link:../assert", { "hasInstallScript": true }],
+    "@mrzli-jslib/assert": ["@mrzli-jslib/assert@link:./.links/mrzli-jslib/assert", { "hasInstallScript": true }],
 
-    "@mrzli-jslib/inspect": ["@mrzli-jslib/inspect@link:../inspect", { "hasInstallScript": true }],
+    "@mrzli-jslib/inspect": ["@mrzli-jslib/inspect@link:./.links/mrzli-jslib/inspect", { "hasInstallScript": true }],
 
     "@oxc-project/types": ["@oxc-project/types@0.160.0", "", {}, "sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA=="],
 
