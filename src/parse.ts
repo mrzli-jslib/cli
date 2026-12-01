@@ -27,14 +27,15 @@ export const USAGE_EXIT_CODE = 2;
  * arguments, in any order. `--` ends them, and `-` alone is a plain word. In a
  * command that passes words on, `--` also ends its own words: all the words
  * after it are passed on, and the positional arguments not given before it
- * stay unset, or are missing if required. The words the command passes on, which are not read, begin at the first word
- * after its positional arguments are all given, also one that starts with
- * `-`, or at its first plain word when it has none. A parent's options come
- * before its subcommand's name, after which the words are the subcommand's. A
- * help option, `-h` or `--help`, wherever an option may come, asks for the
- * help of the command or subcommand it is given at, whatever else is wrong.
- * Otherwise, the first problem is reported, followed by the usage of the
- * command or subcommand it is in.
+ * stay unset, or are missing if required. The words the command passes on,
+ * which are not read, begin at the first word after its positional arguments
+ * are all given, also one that starts with `-`, or at its first plain word
+ * when it has none. A parent's options come before its subcommand's name,
+ * after which the words are the subcommand's. A help option, `-h` or
+ * `--help`, wherever an option may come, asks for the help of the command or
+ * subcommand it is given at, whatever else is wrong. Otherwise, the first
+ * problem is reported, followed by the usage of the command or subcommand it
+ * is in.
  *
  * @param command The program's declaration, written `as const` so that the
  * values are typed from it. Its name, such as `bin/dev`, starts the usage.
