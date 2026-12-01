@@ -354,6 +354,42 @@ describe('parse', () => {
       });
     });
 
+    describe('width', () => {
+      it('wraps the help at the width given', () => {
+        const actual = helpOf(parse(devCommand, ['test', '--help'], 60));
+        expect(actual.split('\n').slice(0, 2)).toEqual([
+          'Usage: bin/dev test [--program <name>]',
+          '                    [--only <part>[,<part>...]]',
+        ]);
+      });
+
+      it("wraps an error's usage at the width given", () => {
+        const actual = errorOf(parse(devCommand, ['test', '--bogus'], 60)).message;
+        expect(actual.split('\n').slice(0, 3)).toEqual([
+          'Unknown option: --bogus',
+          'Usage: bin/dev test [--program <name>]',
+          '                    [--only <part>[,<part>...]]',
+        ]);
+      });
+
+      it('wraps a long list of choices at the width given', () => {
+        const actual = errorOf(parse(devCommand, ['build', 'x'], 30)).message;
+        expect(actual.split('\n').slice(0, 4)).toEqual([
+          'Invalid target: x; the choices:',
+          '  trading-desktop,',
+          '  trading-cli, support-io.',
+          'Usage: bin/dev build [--all]',
+        ]);
+      });
+
+      it('throws for a width that is not a positive integer', () => {
+        const call = (): void => {
+          parse(devCommand, [], 1.5);
+        };
+        expect(call).toThrow(new Error("'width' must be a positive integer, got 1.5"));
+      });
+    });
+
     describe('subcommands', () => {
       it('gives the subcommand and its own values', () => {
         const actual = subcommandOf(parseIn(checkStart, ['app', '--software']));
@@ -626,6 +662,18 @@ describe('parse', () => {
 
   describe('usageError()', () => {
     describe('valid', () => {
+      it('wraps the usage at the width given', () => {
+        const actual = usageError(build, ['bin/dev'], 'No target.', 30);
+        expect(actual.message).toBe(
+          [
+            'No target.',
+            'Usage: bin/dev build [--all]',
+            '                     [--sanitize]',
+            '                     [target]',
+          ].join('\n'),
+        );
+      });
+
       it("gives a command's own error in the form of parse's", () => {
         const actual = usageError(
           build,

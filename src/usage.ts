@@ -1,5 +1,5 @@
 import type { Command, Option, Positional } from './types/declaration';
-import { checkCommand, checkStrings } from './utils/check';
+import { checkCommand, checkStrings, checkWidth } from './utils/check';
 import { DEFAULT_WIDTH } from './utils/defaults';
 import { HELP_LONG, HELP_SHORT, optionName } from './utils/scan';
 import { wrapWords } from './utils/wrap';
@@ -30,46 +30,61 @@ const HELP_OPTION: Option = {
 
 /**
  * Gives a command's short usage: the words that name it, then its options and
- * arguments, wrapped at 80 columns under the first of them. A program prints it
+ * arguments, wrapped at the width under the first of them. A program prints it
  * after a problem with the words, as `usageError` does.
  *
  * @param command The command's declaration.
  * @param prefix The words that name the command's parents, such as
  * `['bin/dev']` for the program `bin/dev`'s command `verify`. It is empty for
  * the program itself.
+ * @param width The width, in columns, that the usage wraps at, such as the
+ * terminal's. The default is 80.
  * @returns The usage, on one line or more.
- * @throws {Error} When `command` is not a command declaration, or `prefix` is
- * not an array of strings. The message names the part that does not fit, such
+ * @throws {Error} When `command` is not a command declaration, `prefix` is not
+ * an array of strings, or `width` is not a positive integer. The message names the part that does not fit, such
  * as `'command.options.kind.long' must be a non-empty string, got 3`.
  * @example
  * usage(verify, ['bin/dev']);
  * // 'Usage: bin/dev verify [--kind <kind>] [--full]'
  */
-export function usage(command: Command, prefix: readonly string[]): string {
+export function usage(
+  command: Command,
+  prefix: readonly string[],
+  width: number = DEFAULT_WIDTH,
+): string {
   checkCommand(command, 'command');
   checkStrings(prefix, 'prefix');
-  return usageText(command, prefix, DEFAULT_WIDTH);
+  checkWidth(width, 'width');
+  return usageText(command, prefix, width);
 }
 
 /**
  * Gives a command's help: its usage, its description, the list of its
  * subcommands or arguments, the list of its options with the help option
- * last, its examples and its epilogue. The prose and the lists wrap at 80
- * columns. The examples do not wrap.
+ * last, its examples and its epilogue. The prose and the lists wrap at the
+ * width. The examples do not wrap.
  *
  * @param command The command's declaration.
  * @param prefix The words that name the command's parents, as for `usage`.
+ * @param width The width, in columns, that the help wraps at, such as the
+ * terminal's. The default is 80. A list's descriptions keep at least 30
+ * columns, however wide its names are.
  * @returns The help, on several lines.
- * @throws {Error} When `command` is not a command declaration, or `prefix` is
- * not an array of strings, as for `usage`.
+ * @throws {Error} When `command` is not a command declaration, `prefix` is not
+ * an array of strings, or `width` is not a positive integer.
  * @example
  * help(build, ['bin/dev']);
  * // 'Usage: bin/dev build [--all] [target]\nBuild a target.\n\nArguments: ...'
  */
-export function help(command: Command, prefix: readonly string[]): string {
+export function help(
+  command: Command,
+  prefix: readonly string[],
+  width: number = DEFAULT_WIDTH,
+): string {
   checkCommand(command, 'command');
   checkStrings(prefix, 'prefix');
-  return helpText(command, prefix, DEFAULT_WIDTH);
+  checkWidth(width, 'width');
+  return helpText(command, prefix, width);
 }
 
 // The usage line, such as "Usage: bin/dev verify [--kind <kind>] [--full]",

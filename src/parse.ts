@@ -4,7 +4,7 @@ import type { Command } from './types/declaration';
 import type { ParseResult, UsageError, Values } from './types/results';
 import type { Level, Problem, ScanState } from './types/scan';
 import { helpText, usageText } from './usage';
-import { checkCommand, checkString, checkStrings } from './utils/check';
+import { checkCommand, checkString, checkStrings, checkWidth } from './utils/check';
 import { DEFAULT_WIDTH } from './utils/defaults';
 import { levelsOf, optionName, scanWords, startScan } from './utils/scan';
 
@@ -34,10 +34,13 @@ export const USAGE_EXIT_CODE = 2;
  * @param command The program's declaration, written `as const` so that the
  * values are typed from it. Its name, such as `bin/dev`, starts the usage.
  * @param words The words after the program's name.
+ * @param width The width, in columns, that the help, the usage and a long
+ * list of choices in a problem wrap at, such as the terminal's. The default
+ * is 80.
  * @returns The values to run with, the help text, or an error with exit code
- * `USAGE_EXIT_CODE`. The help and the usage wrap at 80 columns.
- * @throws {Error} When `command` is not a command declaration, or `words` is
- * not an array of strings. The message names the part that does not fit, such
+ * `USAGE_EXIT_CODE`.
+ * @throws {Error} When `command` is not a command declaration, `words` is not
+ * an array of strings, or `width` is not a positive integer. The message names the part that does not fit, such
  * as `'words' must be an array of strings, got [1]`.
  * @example
  * const result = parse(program, ['build', '--all']);
@@ -47,18 +50,20 @@ export const USAGE_EXIT_CODE = 2;
 export function parse<const TCommand extends Command>(
   command: TCommand,
   words: readonly string[],
+  width: number = DEFAULT_WIDTH,
 ): ParseResult<TCommand> {
   checkCommand(command, 'command');
   checkStrings(words, 'words');
-  const state = scanWords(startScan(command, []), words, DEFAULT_WIDTH);
+  checkWidth(width, 'width');
+  const state = scanWords(startScan(command, []), words, width);
   if (state.help !== undefined) {
     const { command: asked, prefix: parents } = state.help;
-    return { outcome: 'help', text: helpText(asked, parents, DEFAULT_WIDTH) };
+    return { outcome: 'help', text: helpText(asked, parents, width) };
   }
   const problem = finalProblem(state);
   if (problem) {
     const { command: failed, prefix: parents } = problem.level;
-    return { outcome: 'error', ...errorOf(failed, parents, problem.message, DEFAULT_WIDTH) };
+    return { outcome: 'error', ...errorOf(failed, parents, problem.message, width) };
   }
   // The values are built from the declaration as Values describes them.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
@@ -75,9 +80,12 @@ export function parse<const TCommand extends Command>(
  * @param prefix The words that name the command's parents, such as
  * `['bin/dev']` for the program `bin/dev`'s command `build`.
  * @param problem The problem, as a sentence.
- * @returns The error, with the usage wrapped at 80 columns.
+ * @param width The width, in columns, that the usage wraps at. The default is
+ * 80.
+ * @returns The error.
  * @throws {Error} When `command` is not a command declaration, `prefix` is not
- * an array of strings, or `problem` is not a string. The message names the
+ * an array of strings, `problem` is not a string, or `width` is not a positive
+ * integer. The message names the
  * part that does not fit.
  * @example
  * usageError(build, ['bin/dev'], '--all takes no target.');
@@ -87,11 +95,13 @@ export function usageError(
   command: Command,
   prefix: readonly string[],
   problem: string,
+  width: number = DEFAULT_WIDTH,
 ): UsageError {
   checkCommand(command, 'command');
   checkStrings(prefix, 'prefix');
   checkString(problem, 'problem');
-  return errorOf(command, prefix, problem, DEFAULT_WIDTH);
+  checkWidth(width, 'width');
+  return errorOf(command, prefix, problem, width);
 }
 
 function errorOf(

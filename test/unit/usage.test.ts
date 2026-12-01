@@ -1,3 +1,6 @@
+// Each test that checks whether a call throws wraps it in a local `call`, even when it captures nothing.
+// oxlint-disable unicorn/consistent-function-scoping
+
 import { describe, expect, it } from 'vitest';
 
 import type { Command } from '../../src/types/declaration';
@@ -29,6 +32,18 @@ describe('usage', () => {
           'Usage: bin/dev test [--program <name>] [--only <part>[,<part>...]]',
           '                    [--scales <scale>[,<scale>...]] [--visible] [--sanitize]',
           '                    [--full] [test arguments]',
+        ].join('\n'),
+      );
+    });
+
+    it('wraps at the width given', () => {
+      expect(usage(testCommand, ['bin/dev'], 60)).toBe(
+        [
+          'Usage: bin/dev test [--program <name>]',
+          '                    [--only <part>[,<part>...]]',
+          '                    [--scales <scale>[,<scale>...]]',
+          '                    [--visible] [--sanitize] [--full]',
+          '                    [test arguments]',
         ].join('\n'),
       );
     });
@@ -186,6 +201,44 @@ describe('usage', () => {
       expect(text.split('\n').slice(-expected.length)).toEqual(expected);
     });
 
+    it('wraps the prose and the lists at the width given', () => {
+      const command = {
+        ...verify,
+        description: 'Run the checks for the kind of change, as the project requires.',
+        options: {
+          full: { long: 'full', description: 'Also show the whole output of each check.' },
+        },
+      };
+      expect(help(command, ['bin/dev'], 50)).toBe(
+        [
+          'Usage: bin/dev verify [--full]',
+          'Run the checks for the kind of change, as the',
+          'project requires.',
+          '',
+          'Options:',
+          '  --full      Also show the whole output of each',
+          '              check.',
+          '  -h, --help  Show this help.',
+        ].join('\n'),
+      );
+    });
+
+    it('keeps at least 30 columns for a description at a narrow width', () => {
+      const command = {
+        ...verify,
+        options: {
+          full: { long: 'full', description: 'Also show the whole output of each check.' },
+        },
+      };
+      const expected = [
+        'Options:',
+        '  --full      Also show the whole output of',
+        '              each check.',
+        '  -h, --help  Show this help.',
+      ];
+      expect(help(command, ['bin/dev'], 20).split('\n').slice(-expected.length)).toEqual(expected);
+    });
+
     it('lists the examples after the options, each whole after the command name', () => {
       const example =
         '-- -input a/folder/with/a/long/name/tst_keyboard.qml ChartKeyboard::test_shortcuts';
@@ -219,6 +272,13 @@ describe('usage', () => {
       expect(call).toThrow(
         new Error(`'command.arguments.kind' must be one of subcommands, positionals, got "words"`),
       );
+    });
+
+    it('throws for a width that is not a positive integer', () => {
+      const call = (): void => {
+        help(verify, [], 0);
+      };
+      expect(call).toThrow(new Error("'width' must be a positive integer, got 0"));
     });
   });
 });
