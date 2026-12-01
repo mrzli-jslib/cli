@@ -19,10 +19,11 @@ const FILES: Completion = { kind: 'files' };
  * Completes a half-typed line by a command's declaration. The words before
  * the last are read as `parse` reads them. The last is the word being typed,
  * which may be empty. Completion offers the whole words that can replace it:
- * subcommands, which leave out hidden ones, values of a positional argument
- * or an option, and the command's options with `--help`, leaving out those
- * already given. An option with a value is offered as `--name=`, except a
- * path option. A list of choices completes its last choice. A path asks the
+ * the subcommands, leaving out hidden ones, or the values of the next
+ * positional argument or of an option. Once the word starts with `-`, while
+ * the command's options may still come, it offers the options instead, in
+ * their long form, with `--help`, leaving out those already given. An option
+ * with a value is offered as `--name=`, except a path option. A list of choices completes its last choice. A path asks the
  * shell for file names. Completion offers nothing after a problem with the
  * words, such as an unknown option, and nothing for the words that the
  * command passes on.
@@ -76,23 +77,12 @@ async function completeWords(command: Command, words: readonly string[]): Promis
     return await valueCompletion(state.pending.option.value, typed, '');
   }
   const level = state.current;
-  // A lone - is a plain word, but under the cursor it starts an option.
+  // A lone - is a plain word, but under the cursor it starts an option. Only
+  // a word that starts with - offers options, as git and cargo do.
   if (level.phase === 'options' && typed.startsWith('-')) {
     return await optionCompletion(level, typed);
   }
-  const argument = await argumentCompletion(level, typed);
-  // A command that has no options of its own and passes the words on, such as
-  // run cli, leaves the empty word to the program.
-  const passesOn =
-    level.command.arguments.kind === 'positionals' &&
-    level.command.arguments.rest !== undefined &&
-    Object.keys(level.command.options).length === 0;
-  if (argument.kind === 'files' || level.phase === 'arguments' || typed !== '' || passesOn) {
-    return argument;
-  }
-  // An empty word before the arguments may also start an option.
-  const options = await optionCompletion(level, typed);
-  return { kind: 'words', words: [...argument.words, ...wordsOf(options)] };
+  return await argumentCompletion(level, typed);
 }
 
 // An option's name, or for --name=value its value. An option with a value is
@@ -178,8 +168,4 @@ function withPrefix(completion: Completion, prefix: string): Completion {
   return completion.kind === 'words'
     ? { kind: 'words', words: completion.words.map((word) => `${prefix}${word}`) }
     : completion;
-}
-
-function wordsOf(completion: Completion): readonly string[] {
-  return completion.kind === 'words' ? completion.words : [];
 }

@@ -39,29 +39,20 @@ describe('complete', () => {
         { description: 'offers a whole command', input: ['verify'], expected: ['verify'] },
         { description: 'offers nothing for an unknown start', input: ['x'], expected: [] },
         {
-          description: 'offers the commands and the options for an empty word',
+          description: 'offers the commands, without the options, for an empty word',
           input: [''],
-          expected: [
-            'verify',
-            'test',
-            'run',
-            'check-start',
-            'build',
-            'integrate',
-            'copy',
-            '--help',
-          ],
+          expected: ['verify', 'test', 'run', 'check-start', 'build', 'integrate', 'copy'],
         },
         { description: 'leaves out a hidden command', input: ['s'], expected: [] },
         {
           description: 'reads a hidden command given by its name',
-          input: ['secret', ''],
+          input: ['secret', '-'],
           expected: ['--help'],
         },
         {
-          description: "offers a command's subcommands and options",
+          description: "offers a command's subcommands for an empty word",
           input: ['run', ''],
-          expected: ['app', 'gallery', 'cli', '--help'],
+          expected: ['app', 'gallery', 'cli'],
         },
         {
           description: 'offers the subcommands that start with the word',
@@ -69,8 +60,13 @@ describe('complete', () => {
           expected: ['gallery'],
         },
         {
-          description: "offers a subcommand's options",
+          description: 'offers nothing for an empty word after a subcommand without arguments',
           input: ['check-start', 'app', ''],
+          expected: [],
+        },
+        {
+          description: "offers a subcommand's options once the word starts with -",
+          input: ['check-start', 'app', '-'],
           expected: ['--software', '--help'],
         },
       ]);
@@ -174,9 +170,9 @@ describe('complete', () => {
           expected: ['feature-a', 'feature-b'],
         },
         {
-          description: 'offers the asynchronous suggestions and the options for an empty word',
+          description: 'offers the asynchronous suggestions for an empty word',
           input: ['integrate', '--no-build', ''],
-          expected: ['master', 'feature-a', 'feature-b', '--help'],
+          expected: ['master', 'feature-a', 'feature-b'],
         },
         {
           description: 'offers nothing for a free value without suggestions',
@@ -199,16 +195,14 @@ describe('complete', () => {
           expected: ['trading-desktop', 'trading-cli'],
         },
         {
-          description: 'offers the choices and the options for an empty word before the arguments',
+          description: 'offers the choices, without the options, for an empty word',
           input: ['build', ''],
-          expected: [
-            'trading-desktop',
-            'trading-cli',
-            'support-io',
-            '--all',
-            '--sanitize',
-            '--help',
-          ],
+          expected: ['trading-desktop', 'trading-cli', 'support-io'],
+        },
+        {
+          description: 'offers the options before the arguments once the word starts with -',
+          input: ['build', '-'],
+          expected: ['--all', '--sanitize', '--help'],
         },
         {
           description: 'asks for file names for an empty path argument',
@@ -246,7 +240,7 @@ describe('complete', () => {
     describe('passed-on words', () => {
       runExamples([
         {
-          description: 'leaves an empty word to the program of a command without options',
+          description: 'leaves an empty word to the program',
           input: ['run', 'cli', ''],
           expected: [],
         },
@@ -281,8 +275,13 @@ describe('complete', () => {
           expected: [],
         },
         {
-          description: 'offers only the options for an empty word before the passed-on words',
+          description: 'offers nothing for an empty word where the passed-on words may begin',
           input: ['test', '--full', ''],
+          expected: [],
+        },
+        {
+          description: 'offers the options left where the passed-on words may begin, after -',
+          input: ['test', '--full', '-'],
           expected: ['--program=', '--only=', '--scales=', '--visible', '--sanitize', '--help'],
         },
       ]);
