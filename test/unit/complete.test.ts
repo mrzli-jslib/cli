@@ -293,7 +293,7 @@ describe('complete', () => {
         runExamples(EXAMPLES);
       });
 
-      describe('options among the arguments', () => {
+      describe('options of a command with positional arguments and passed-on words', () => {
         interface ExecExample {
           readonly description: string;
           // The words after exec, the last one being typed.
@@ -302,15 +302,14 @@ describe('complete', () => {
         }
         const EXEC_EXAMPLES: readonly ExecExample[] = [
           {
-            description:
-              'offers the options after a positional argument, before the passed-on words',
-            input: ['dev', '-'],
-            expected: ['--verbose', '--user=', '--help'],
+            description: 'offers the options left before the positional arguments',
+            input: ['--verbose', '-'],
+            expected: ['--user=', '--help'],
           },
           {
-            description: 'offers the options left after an option among the arguments',
-            input: ['dev', '--verbose', '--'],
-            expected: ['--user=', '--help'],
+            description: 'offers no option right after the positional arguments',
+            input: ['dev', '-'],
+            expected: [],
           },
           {
             description: 'offers no option once the passed-on words begin',

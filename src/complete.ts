@@ -29,11 +29,11 @@ const FILES: Completion = { kind: 'files' };
  * the subcommands, leaving out hidden ones, or the values of the next
  * positional argument or of an option. Once the word starts with `-`, while
  * the command's options may still come, before `--` and the passed-on words,
- * it offers the options instead, in
- * their long form, with `--help`, leaving out those already given. An option
- * with a value is offered as `--name=`, except a path option. A list of
- * choices completes its last choice. A path asks the shell for file names. Completion offers nothing after a problem with the
- * words, such as an unknown option, and nothing for the words that the
+ * it offers the options instead, in their long form, with `--help`, leaving
+ * out those already given. An option with a value is offered as `--name=`,
+ * except a path option. A list of choices completes its last choice. A path
+ * asks the shell for file names. Completion offers nothing after a problem
+ * with the words, such as an unknown option, and nothing for the words that the
  * command passes on.
  *
  * @param command The command's declaration.

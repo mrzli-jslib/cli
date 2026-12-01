@@ -522,14 +522,23 @@ describe('parse', () => {
           });
         });
 
-        it('read options among the positional arguments, before the passed-on words', () => {
-          const words = ['--user', 'me', 'dev', '--verbose', 'node', 'app.js'];
+        it('read options before the positional arguments', () => {
+          const words = ['--user', 'me', '--verbose', 'dev', 'node', 'app.js'];
           const actual = subcommandOf(parseIn(exec, words));
           expect(actual).toEqual({
             name: 'exec',
             options: { verbose: true, user: 'me' },
             positionals: { environment: 'dev' },
             rest: ['node', 'app.js'],
+          });
+        });
+
+        it('start with an option word right after the positional arguments', () => {
+          const words = ['dev', '--verbose', '-h', 'node'];
+          const actual = subcommandOf(parseIn(exec, words));
+          expect(actual).toMatchObject({
+            options: { verbose: false },
+            rest: ['--verbose', '-h', 'node'],
           });
         });
 
@@ -703,8 +712,8 @@ describe('parse', () => {
           });
         }
 
-        it('gives the help for -h between the positional arguments and the passed-on words', () => {
-          const actual = helpOf(parseIn(exec, ['dev', '-h', 'node']));
+        it('gives the help for -h before the positional arguments of a command that passes words on', () => {
+          const actual = helpOf(parseIn(exec, ['-h', 'dev', 'node']));
           expect(firstLine(actual)).toBe(
             'Usage: bin/dev exec [--verbose] [--user <user>] <environment> [program]',
           );

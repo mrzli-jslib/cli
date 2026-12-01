@@ -152,9 +152,9 @@ describe('usage', () => {
         const actual = help(exec, ['bin/dev']);
         expect(actual).toContain(
           [
-            '  [program]      The program and its arguments. They start after the positional',
-            '                 arguments, at the first plain word or after --, and go on as',
-            "                 they are, -- and the command's options included.",
+            '  [program]      The program and its arguments. They start at the first word',
+            '                 after the positional arguments, also one that starts with -,',
+            "                 and go on as they are, -- and the command's options included.",
           ].join('\n'),
         );
       });

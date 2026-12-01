@@ -7,9 +7,10 @@ import { plain, readValue } from './values';
 
 // The one scanner that both reading and completion use, so that they agree on
 // where a command's own options end. Options may come before, between and
-// after the positional arguments, until -- or the passed-on words. It reads one word at a time into a new
-// state and keeps the first problem it finds. After an unknown option it reads
-// on, so that a help option further on still counts.
+// after the positional arguments, until -- or the passed-on words. It reads
+// one word at a time into a new state and keeps the first problem it finds.
+// After an unknown option it reads on, so that a help option further on still
+// counts.
 
 export const HELP_LONG = 'help';
 export const HELP_SHORT = 'h';
@@ -68,9 +69,22 @@ export function optionName(option: Option): string {
 }
 
 // Whether the level still reads option words: until -- or until the words it
-// passes on begin, which they do with the first word that goes to the rest.
+// passes on begin. A command with positional arguments passes on from the
+// first word after them, one without from its first plain word.
 export function readsOptions(level: Level): boolean {
-  return !level.dashed && level.rest.length === 0;
+  return !level.dashed && level.rest.length === 0 && !restIsDue(level);
+}
+
+// Whether a command with positional arguments has them all, so that its next
+// word starts the passed-on words.
+function restIsDue(level: Level): boolean {
+  const declared = level.command.arguments;
+  return (
+    declared.kind === 'positionals' &&
+    declared.rest !== undefined &&
+    declared.positionals.length > 0 &&
+    level.positionals.length === declared.positionals.length
+  );
 }
 
 function enter(command: Command, prefix: readonly string[]): Level {
@@ -93,13 +107,13 @@ function scanWord(state: ScanState, word: string): ScanState {
     return setValue({ ...state, pending: undefined }, key, option, word);
   }
   const level = state.current;
-  if (readsOptions(level)) {
-    if (word === '--') {
-      return { ...state, current: { ...level, dashed: true } };
-    }
-    if (isOptionWord(word)) {
-      return scanOption(state, word);
-    }
+  // A -- where the passed-on words are due still only marks their start, so
+  // that it does not go on.
+  if (!level.dashed && level.rest.length === 0 && word === '--') {
+    return { ...state, current: { ...level, dashed: true } };
+  }
+  if (readsOptions(level) && isOptionWord(word)) {
+    return scanOption(state, word);
   }
   return scanArgument(state, word);
 }

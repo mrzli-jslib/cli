@@ -21,7 +21,7 @@ const MINIMUM_ROOM = 30;
 const REST_RULE =
   "They start at the first plain word, or after --, and go on as they are, -- and the command's options included.";
 const REST_AFTER_POSITIONALS_RULE =
-  'They start after the positional arguments, at the first plain word or after --, ' +
+  'They start at the first word after the positional arguments, also one that starts with -, ' +
   "and go on as they are, -- and the command's options included.";
 
 const HELP_OPTION: Option = {

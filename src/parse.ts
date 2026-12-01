@@ -26,7 +26,8 @@ export const USAGE_EXIT_CODE = 2;
  * A command's options may come before, between and after its positional
  * arguments, in any order. `--` ends them, and `-` alone is a plain word. The
  * words the command passes on, which are not read, begin at the first word
- * after its positional arguments are all given. A parent's options come
+ * after its positional arguments are all given, also one that starts with
+ * `-`, or at its first plain word when it has none. A parent's options come
  * before its subcommand's name, after which the words are the subcommand's. A
  * help option, `-h` or `--help`, wherever an option may come, asks for the
  * help of the command or subcommand it is given at, whatever else is wrong.
