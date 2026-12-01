@@ -1,9 +1,10 @@
 import { ensureNever } from '@mrzli-jslib/assert';
 
-import type { Command, ValueKind } from './types/declaration';
+import type { Command, SuggestionContext, ValueKind } from './types/declaration';
 import type { Completion } from './types/results';
 import type { Level } from './types/scan';
 import { checkCommand, checkCompletion, checkStrings } from './utils/check';
+import { optionValues, positionalValues } from './utils/level-values';
 import {
   findOption,
   HELP_LONG,
@@ -35,11 +36,13 @@ const FILES: Completion = { kind: 'files' };
  * `--` and the passed-on words, it offers the options instead, in their long
  * form, with `--help`, leaving out those already given. An option with a
  * value is offered as `--name=`, except a path option. A list of choices
- * completes its last choice. A path asks the shell for file names. Completion
- * offers nothing after a word out of place, such as an unknown option or an
- * option given twice, and nothing for the words that the command passes on,
- * nor after the `--` that begins them. An earlier value that cannot be read,
- * such as `x` for a number, does not stop it.
+ * completes its last choice. A path asks the shell for file names. A text
+ * value's suggestions receive what the words before the one being typed give,
+ * a `SuggestionContext`. Completion offers nothing after a word out of place,
+ * such as an unknown option or an option given twice, and nothing for the
+ * words that the command passes on, nor after the `--` that begins them. An
+ * earlier value that cannot be read, such as `x` for a number, does not stop
+ * it.
  *
  * @param command The command's declaration.
  * @param words The words after the command's name, the last one being typed.
@@ -95,23 +98,46 @@ export async function completeWords(
   if (state.misplaced) {
     return NOTHING;
   }
-  if (state.pending) {
-    return await valueCompletion(state.pending.option.value, typed, '');
-  }
   const level = state.current;
+  const context = suggestionContext(level, state.outer);
+  if (state.pending) {
+    return await valueCompletion(state.pending.option.value, typed, '', context);
+  }
   // A lone - is a plain word, but under the cursor it starts an option. Only
   // a word that starts with - offers options, as git and cargo do.
   if (readsOptions(level) && typed.startsWith('-')) {
-    return await optionCompletion(level, typed);
+    return await optionCompletion(level, typed, context);
   }
-  return await argumentCompletion(level, typed);
+  return await argumentCompletion(level, typed, context);
+}
+
+// What the words before the one being typed give a text value's suggestions:
+// the values of the command that the word belongs to, so far, and the options
+// of its parents, the outer levels.
+function suggestionContext(level: Level, outer: readonly Level[]): SuggestionContext {
+  const { command, options, positionals } = level;
+  const declared = command.arguments;
+  return {
+    name: command.name,
+    options: optionValues(command.options, options),
+    positionals:
+      declared.kind === 'positionals' ? positionalValues(declared.positionals, positionals) : {},
+    parents: outer.map((parent) => ({
+      name: parent.command.name,
+      options: optionValues(parent.command.options, parent.options),
+    })),
+  };
 }
 
 // An option's name, or for --name=value its value. An option with a value is
 // offered as --name=, so that its value follows in the same word, except a
 // path's, which the shell completes as a word of its own. Options already
 // given are left out, since none may be given twice.
-async function optionCompletion(level: Level, typed: string): Promise<Completion> {
+async function optionCompletion(
+  level: Level,
+  typed: string,
+  context: SuggestionContext,
+): Promise<Completion> {
   const { name, inline } = splitInline(typed);
   if (inline !== undefined) {
     const found = findOption(level.command, name);
@@ -119,7 +145,7 @@ async function optionCompletion(level: Level, typed: string): Promise<Completion
       !level.options.has(found.key) &&
       found.option.value &&
       found.option.value.kind !== 'path'
-      ? await valueCompletion(found.option.value, inline, `${name}=`)
+      ? await valueCompletion(found.option.value, inline, `${name}=`, context)
       : NOTHING;
   }
   const declared = Object.entries(level.command.options)
@@ -135,7 +161,11 @@ async function optionCompletion(level: Level, typed: string): Promise<Completion
 // The next argument: a subcommand's name, or the next positional argument's
 // value, a repeating one's for each of its words; nothing once the words
 // passed on begin.
-async function argumentCompletion(level: Level, typed: string): Promise<Completion> {
+async function argumentCompletion(
+  level: Level,
+  typed: string,
+  context: SuggestionContext,
+): Promise<Completion> {
   const declared = level.command.arguments;
   if (declared.kind === 'subcommands') {
     return matching(
@@ -147,15 +177,17 @@ async function argumentCompletion(level: Level, typed: string): Promise<Completi
     return NOTHING;
   }
   const positional = nextPositional(declared.positionals, level.positionals.length);
-  return positional ? await valueCompletion(positional.value, typed, '') : NOTHING;
+  return positional ? await valueCompletion(positional.value, typed, '', context) : NOTHING;
 }
 
 // A value of the kind, each choice whole with the prefix before it, such as
-// --kind=. A list completes its last choice and leaves out those it has.
+// --kind=. A list completes its last choice and leaves out those it has. A
+// text value's suggestions receive the context.
 async function valueCompletion(
   kind: ValueKind,
   typed: string,
   prefix: string,
+  context: SuggestionContext,
 ): Promise<Completion> {
   switch (kind.kind) {
     case 'choice': {
@@ -173,7 +205,7 @@ async function valueCompletion(
     }
     case 'text': {
       return kind.suggestions
-        ? withPrefix(matching(await kind.suggestions(), typed), prefix)
+        ? withPrefix(matching(await kind.suggestions(context), typed), prefix)
         : NOTHING;
     }
     case 'number':

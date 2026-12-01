@@ -10,12 +10,71 @@ import type { ArgumentsKindName, ValueKindName } from '../kinds';
  * names of Git branches. It may be asynchronous, as when it runs a program.
  * Completion is the only time it is called.
  *
+ * @param context What the words before the one being completed give, so that
+ * the suggestions can follow them. A function that does not need it may leave
+ * it out.
  * @returns The suggestions. Completion offers those that start with the word
  * being typed.
  * @example
  * const branches: SuggestionSource = () => ['main', 'feature-a'];
+ * const scripts: SuggestionSource = ({ positionals: { app } }) =>
+ *   typeof app === 'string' ? listScripts(app) : [];
  */
-export type SuggestionSource = () => readonly string[] | Promise<readonly string[]>;
+export type SuggestionSource = (
+  context: SuggestionContext,
+) => readonly string[] | Promise<readonly string[]>;
+
+/**
+ * What the words before the one being completed give a text value's
+ * suggestions: the values read so far of the command being completed, as
+ * `Values` describes them, and of the commands it is a subcommand of. A value
+ * that cannot be read, such as `x` for a number, is left out, as if it were
+ * not given. The values are `unknown`, because a suggestion function is
+ * written inside the declaration, before the declaration's types are known,
+ * so the function checks a value's type before it uses it.
+ *
+ * @example
+ * // For bin/dev deploy --dry-run alpha <Tab>:
+ * const context: SuggestionContext = {
+ *   name: 'deploy',
+ *   options: { dryRun: true, region: undefined },
+ *   positionals: { app: 'alpha', target: undefined },
+ *   parents: [{ name: 'bin/dev', options: {} }],
+ * };
+ */
+export interface SuggestionContext {
+  /** The command's name, such as `deploy`. */
+  readonly name: string;
+  /**
+   * The values of its options given so far, by their names in the values. A
+   * flag's is whether it was given. Another's is `undefined` when it was not
+   * given.
+   */
+  readonly options: Readonly<Record<string, unknown>>;
+  /**
+   * The values of its positional arguments given so far, by their names,
+   * none for a command with subcommands. A repeating one's is an array of the
+   * values of its words before the one being completed. Another's is
+   * `undefined` when it was not given.
+   */
+  readonly positionals: Readonly<Record<string, unknown>>;
+  /** The commands that it is a subcommand of, the program first. */
+  readonly parents: readonly SuggestionContextParent[];
+}
+
+/**
+ * A command that the command being completed is a subcommand of, with the
+ * values of its options, as a `SuggestionContext` gives them.
+ *
+ * @example
+ * const parent: SuggestionContextParent = { name: 'bin/dev', options: { verbose: true } };
+ */
+export interface SuggestionContextParent {
+  /** The command's name, such as `run`, or the program's, such as `bin/dev`. */
+  readonly name: string;
+  /** The values of its options, as in `SuggestionContext`. */
+  readonly options: Readonly<Record<string, unknown>>;
+}
 
 /** The field that every kind of value has. */
 export interface ValueKindBase {

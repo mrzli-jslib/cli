@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { complete, completionOutput } from '../../src/complete';
-import type { Command } from '../../src/types/declaration';
+import type {
+  Command,
+  SuggestionContext,
+  SuggestionContextParent,
+  SuggestionSource,
+} from '../../src/types/declaration';
 import type { Completion } from '../../src/types/results';
 import { devCommand, exec, push, pytest, runGallery, unitTest, verify } from './test-commands';
 
@@ -9,6 +14,93 @@ import { devCommand, exec, push, pytest, runGallery, unitTest, verify } from './
 async function completed(words: readonly string[]): Promise<readonly string[] | 'files'> {
   const completion = await complete(devCommand, words);
   return completion.kind === 'files' ? 'files' : completion.words;
+}
+
+// The contexts that the suggestions of deployProgram receive when the words
+// after tool are completed.
+async function receivedContexts(words: readonly string[]): Promise<readonly SuggestionContext[]> {
+  const received: SuggestionContext[] = [];
+  const record: SuggestionSource = (context) => {
+    received.push(context);
+    return [];
+  };
+  await complete(deployProgram(record), words);
+  return received;
+}
+
+// A program with options and a subcommand, deploy, whose text values all take
+// their suggestions from the source.
+function deployProgram(source: SuggestionSource) {
+  const named = { kind: 'text', suggestions: source } as const;
+  const deploy = {
+    name: 'deploy',
+    summary: 'Deploy an app.',
+    description: '',
+    options: {
+      region: {
+        long: 'region',
+        description: 'The region.',
+        value: { kind: 'choice', choices: ['eu', 'us'] },
+        placeholder: 'region',
+        required: false,
+      },
+      replicas: {
+        long: 'replicas',
+        description: 'How many copies run.',
+        value: { kind: 'number' },
+        placeholder: 'count',
+        required: false,
+      },
+      tag: {
+        long: 'tag',
+        description: 'The tag to deploy.',
+        value: named,
+        placeholder: 'tag',
+        required: false,
+      },
+      dryRun: { long: 'dry-run', description: 'Change nothing.' },
+    },
+    arguments: {
+      kind: 'positionals',
+      positionals: [
+        {
+          name: 'app',
+          description: 'The app.',
+          value: { kind: 'choice', choices: ['alpha', 'beta'] },
+          required: true,
+        },
+        { name: 'target', description: 'Where to.', value: named, required: true },
+        {
+          name: 'file',
+          description: 'A file to add.',
+          value: named,
+          required: false,
+          repeating: true,
+        },
+      ],
+    },
+  } as const satisfies Command;
+  return {
+    name: 'tool',
+    summary: 'The tools.',
+    description: '',
+    options: {
+      verbose: { long: 'verbose', description: 'Say more.' },
+      profile: {
+        long: 'profile',
+        description: 'The profile.',
+        value: { kind: 'text' },
+        placeholder: 'profile',
+        required: false,
+      },
+    },
+    arguments: {
+      kind: 'subcommands',
+      placeholder: 'command',
+      heading: 'Commands',
+      commands: [deploy],
+    },
+  } as const satisfies Command;
 }
 
 interface Example {
@@ -496,6 +588,143 @@ describe('complete', () => {
             expect(actual).toEqual({ kind: 'words', words: expected });
           });
         }
+      });
+
+      describe('the context of the suggestions', () => {
+        interface ContextExample {
+          readonly description: string;
+          // The words after tool, the last one being typed.
+          readonly input: readonly string[];
+          readonly expected: SuggestionContext;
+        }
+        const DEPLOY_OPTIONS = { region: undefined, replicas: undefined, tag: undefined };
+        const TOOL: SuggestionContextParent = {
+          name: 'tool',
+          options: { verbose: false, profile: undefined },
+        };
+        const CONTEXT_EXAMPLES: readonly ContextExample[] = [
+          {
+            description: 'holds the positional arguments before the one being completed',
+            input: ['deploy', 'alpha', ''],
+            expected: {
+              name: 'deploy',
+              options: { ...DEPLOY_OPTIONS, dryRun: false },
+              positionals: { app: 'alpha', target: undefined, file: [] },
+              parents: [TOOL],
+            },
+          },
+          {
+            description: "holds the command's options and its parents'",
+            input: [
+              '--verbose',
+              '--profile',
+              'ci',
+              'deploy',
+              '--region=eu',
+              '--dry-run',
+              'beta',
+              '',
+            ],
+            expected: {
+              name: 'deploy',
+              options: { ...DEPLOY_OPTIONS, region: 'eu', dryRun: true },
+              positionals: { app: 'beta', target: undefined, file: [] },
+              parents: [{ name: 'tool', options: { verbose: true, profile: 'ci' } }],
+            },
+          },
+          {
+            description: "holds a repeating argument's words before the one being completed",
+            input: ['deploy', 'alpha', 'web', 'a.txt', 'b.txt', ''],
+            expected: {
+              name: 'deploy',
+              options: { ...DEPLOY_OPTIONS, dryRun: false },
+              positionals: { app: 'alpha', target: 'web', file: ['a.txt', 'b.txt'] },
+              parents: [TOOL],
+            },
+          },
+          {
+            description: "holds the values given before an option's value as the next word",
+            input: ['deploy', 'alpha', '--tag', ''],
+            expected: {
+              name: 'deploy',
+              options: { ...DEPLOY_OPTIONS, dryRun: false },
+              positionals: { app: 'alpha', target: undefined, file: [] },
+              parents: [TOOL],
+            },
+          },
+          {
+            description: "holds the values given before an option's value after =",
+            input: ['deploy', '--dry-run', 'alpha', 'web', '--tag=v'],
+            expected: {
+              name: 'deploy',
+              options: { ...DEPLOY_OPTIONS, dryRun: true },
+              positionals: { app: 'alpha', target: 'web', file: [] },
+              parents: [TOOL],
+            },
+          },
+          {
+            description: 'leaves out values that cannot be read',
+            input: ['deploy', '--replicas', 'many', 'gamma', ''],
+            expected: {
+              name: 'deploy',
+              options: { ...DEPLOY_OPTIONS, dryRun: false },
+              positionals: { app: undefined, target: undefined, file: [] },
+              parents: [TOOL],
+            },
+          },
+          {
+            description: "leaves out a repeating argument's word that cannot be read",
+            input: ['deploy', 'alpha', 'web', 'a.txt', '', 'b.txt', ''],
+            expected: {
+              name: 'deploy',
+              options: { ...DEPLOY_OPTIONS, dryRun: false },
+              positionals: { app: 'alpha', target: 'web', file: ['a.txt', 'b.txt'] },
+              parents: [TOOL],
+            },
+          },
+        ];
+        for (const { description, input, expected } of CONTEXT_EXAMPLES) {
+          it(description, async () => {
+            const actual = await receivedContexts(input);
+            expect(actual).toEqual([expected]);
+          });
+        }
+
+        it('lets the suggestions follow the words before them', async () => {
+          const scripts: Readonly<Record<string, readonly string[]>> = {
+            alpha: ['fetch.py', 'train.py'],
+            beta: ['report.py'],
+          };
+          const script = {
+            name: 'script',
+            summary: "Run an app's script.",
+            description: '',
+            options: {},
+            arguments: {
+              kind: 'positionals',
+              positionals: [
+                {
+                  name: 'app',
+                  description: 'The app.',
+                  value: { kind: 'text', suggestions: () => Object.keys(scripts) },
+                  required: true,
+                },
+                {
+                  name: 'script',
+                  description: 'The script to run.',
+                  value: {
+                    kind: 'text',
+                    suggestions: ({ positionals: { app } }) =>
+                      typeof app === 'string' ? (scripts[app] ?? []) : [],
+                  },
+                  required: true,
+                },
+              ],
+            },
+          } as const satisfies Command;
+          const actual = await complete(script, ['alpha', '']);
+          expect(actual).toEqual({ kind: 'words', words: ['fetch.py', 'train.py'] });
+        });
       });
 
       describe('no words', () => {

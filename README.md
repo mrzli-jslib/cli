@@ -131,7 +131,48 @@ A value has one of these kinds:
 | `text`    | `feature-a`    | the text                          | the `suggestions`, if any |
 | `path`    | `src/index.ts` | the text                          | file names, by the shell  |
 
-A text value's `suggestions` is a function that returns the suggestions, or a promise of them, such as Git's branch names. The library calls it only during completion.
+A text value's `suggestions` is a function that returns the suggestions, or a promise of them, such as Git's branch names. The library calls it only during completion. It receives a `SuggestionContext`, what the words before the one being completed give, so that the suggestions can follow them, as a script follows the app named before it:
+
+```ts
+import type { Command } from '@mrzli-jslib/cli';
+
+import { listApps, listScripts } from './apps';
+
+const script = {
+  name: 'script',
+  summary: "Run an app's script.",
+  description: '',
+  options: {},
+  arguments: {
+    kind: 'positionals',
+    positionals: [
+      {
+        name: 'app',
+        description: 'The app.',
+        value: { kind: 'text', suggestions: listApps },
+        required: true,
+      },
+      {
+        name: 'script',
+        description: 'The script to run.',
+        value: {
+          kind: 'text',
+          suggestions: ({ positionals: { app } }) =>
+            typeof app === 'string' ? listScripts(app) : [],
+        },
+        required: true,
+      },
+    ],
+  },
+} as const satisfies Command;
+```
+
+The context holds:
+
+- `name`, `options` and `positionals`: the command's name, and its values given so far, as in its values. A repeating argument's value holds its words before the one being completed.
+- `parents`: the `name` and `options` of each command that the command is a subcommand of, the program first.
+
+A value that cannot be read, such as `x` for a number, is left out, as if it were not given. The values are typed `unknown`, because the function is written inside the declaration, before the declaration's types are known, so the function checks a value's type before it uses it.
 
 ## How the words are read
 
@@ -238,7 +279,7 @@ A declaration:
 - `Arguments` is `ArgumentsSubcommands` or `ArgumentsPositionals`, with the shared `ArgumentsBase` and its `kind`, an `ArgumentsKindName`.
 - `Positional` is a positional argument, and `Rest` the words passed on.
 - `ValueKind` is `ValueKindChoice`, `ValueKindList`, `ValueKindNumber`, `ValueKindNumbers`, `ValueKindText` or `ValueKindPath`, with the shared `ValueKindBase` and its `kind`, a `ValueKindName`.
-- `SuggestionSource` is a text value's `suggestions` function.
+- `SuggestionSource` is a text value's `suggestions` function, and `SuggestionContext` what it receives, with a `SuggestionContextParent` for each parent.
 
 The results:
 

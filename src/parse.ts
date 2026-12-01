@@ -6,6 +6,7 @@ import type { Level, Problem, ScanState } from './types/scan';
 import { helpText, usageText } from './usage';
 import { checkCommand, checkString, checkStrings, checkWidth } from './utils/check';
 import { DEFAULT_WIDTH } from './utils/defaults';
+import { optionValues, positionalValues } from './utils/level-values';
 import { levelsOf, optionName, scanWords, startScan } from './utils/scan';
 import { formatProblem, plain } from './utils/values';
 
@@ -187,22 +188,12 @@ function missing(level: Level, innermost: boolean): string | undefined {
 function levelValues(levels: readonly Level[]): Readonly<Record<string, unknown>> {
   const [level, ...inner] = levels;
   const { command, options: given, positionals, rest } = ensureNotUndefined(level, 'level');
-  const options = Object.fromEntries(
-    Object.entries(command.options).map(([key, option]) => [
-      key,
-      given.get(key) ?? (option.value === undefined ? false : undefined),
-    ]),
-  );
+  const options = optionValues(command.options, given);
   const declared = command.arguments;
   if (declared.kind === 'subcommands') {
     const subcommand = ensureNotUndefined(inner[0], 'subcommand level');
     return { options, subcommand: { name: subcommand.command.name, ...levelValues(inner) } };
   }
-  const byName = Object.fromEntries(
-    declared.positionals.map((positional, index) => [
-      positional.name,
-      positional.repeating ? positionals.slice(index) : positionals[index],
-    ]),
-  );
+  const byName = positionalValues(declared.positionals, positionals);
   return declared.rest ? { options, positionals: byName, rest } : { options, positionals: byName };
 }
