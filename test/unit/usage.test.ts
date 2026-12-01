@@ -154,7 +154,8 @@ describe('usage', () => {
           [
             '  [program]      The program and its arguments. They start at the first word',
             '                 after the positional arguments, also one that starts with -,',
-            "                 and go on as they are, -- and the command's options included.",
+            '                 except a -- there, which only marks their start, and go on as',
+            "                 they are, -- and the command's options included.",
           ].join('\n'),
         );
       });

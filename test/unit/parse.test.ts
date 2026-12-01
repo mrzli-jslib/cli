@@ -556,6 +556,11 @@ describe('parse', () => {
           expect(actual).toMatchObject({ options: { verbose: false }, rest: ['--verbose'] });
         });
 
+        it('pass on a second -- after the one that marks their start', () => {
+          const actual = subcommandOf(parseIn(exec, ['dev', '--', '--'])).rest;
+          expect(actual).toEqual(['--']);
+        });
+
         it('fill the positional arguments first after --', () => {
           const actual = subcommandOf(parseIn(exec, ['--', 'dev', '--verbose']));
           expect(actual).toMatchObject({

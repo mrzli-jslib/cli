@@ -22,6 +22,7 @@ const REST_RULE =
   "They start at the first plain word, or after --, and go on as they are, -- and the command's options included.";
 const REST_AFTER_POSITIONALS_RULE =
   'They start at the first word after the positional arguments, also one that starts with -, ' +
+  'except a -- there, which only marks their start, ' +
   "and go on as they are, -- and the command's options included.";
 
 const HELP_OPTION: Option = {
