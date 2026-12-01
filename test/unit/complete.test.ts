@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { complete, completionOutput } from '../../src/complete';
 import type { Command } from '../../src/types/declaration';
 import type { Completion } from '../../src/types/results';
-import { devCommand, exec, push, pytest, unitTest } from './test-commands';
+import { devCommand, exec, push, pytest, runGallery, unitTest, verify } from './test-commands';
 
 // The completion's words, or 'files' when it asks the shell for file names.
 async function completed(words: readonly string[]): Promise<readonly string[] | 'files'> {
@@ -454,6 +454,48 @@ describe('complete', () => {
           },
         ];
         runExamples(EXAMPLES);
+      });
+
+      describe('after a value that cannot be read', () => {
+        interface UnreadableExample {
+          readonly description: string;
+          readonly command: Command;
+          // The words after the command, the last one being typed.
+          readonly input: readonly string[];
+          readonly expected: readonly string[];
+        }
+        const UNREADABLE_EXAMPLES: readonly UnreadableExample[] = [
+          {
+            description: "offers the next positional argument's values",
+            command: pytest,
+            input: ['all', ''],
+            expected: ['fast', 'slow'],
+          },
+          {
+            description: 'offers the values for each further word of a repeating argument',
+            command: unitTest,
+            input: ['core', 'docs', 'c'],
+            expected: ['core', 'cli'],
+          },
+          {
+            description: 'leaves out an option given with a value after =',
+            command: verify,
+            input: ['--kind=docs', '--'],
+            expected: ['--skip-gpu', '--full', '--help'],
+          },
+          {
+            description: 'leaves out an option given with a value as the next word',
+            command: runGallery,
+            input: ['--scale', 'big', '-'],
+            expected: ['--help'],
+          },
+        ];
+        for (const { description, command, input, expected } of UNREADABLE_EXAMPLES) {
+          it(description, async () => {
+            const actual = await complete(command, input);
+            expect(actual).toEqual({ kind: 'words', words: expected });
+          });
+        }
       });
 
       describe('no words', () => {

@@ -10,7 +10,8 @@ import { plain, readValue } from './values';
 // after the positional arguments, until -- or the passed-on words. It reads
 // one word at a time into a new state and keeps the first problem it finds.
 // After an unknown option it reads on, so that a help option further on still
-// counts.
+// counts. A value that cannot be read still takes its word's place, so that
+// completion can go on after it.
 
 export const HELP_LONG = 'help';
 export const HELP_SHORT = 'h';
@@ -23,6 +24,7 @@ export function startScan(command: Command, prefix: readonly string[]): ScanStat
     current: enter(command, prefix),
     pending: undefined,
     problem: undefined,
+    misplaced: false,
     stopped: false,
     help: undefined,
   };
@@ -157,17 +159,17 @@ function scanOption(state: ScanState, word: string): ScanState {
       return withHelp(state, name, inline);
     }
     case 'unknown': {
-      return withProblem(state, `Unknown option: ${name}`);
+      return withMisplaced(state, `Unknown option: ${name}`);
     }
     case 'option': {
       const { key, option } = found;
       if (level.options.has(key)) {
-        return withProblem(state, `${optionName(option)} is given twice.`);
+        return withMisplaced(state, `${optionName(option)} is given twice.`);
       }
       if (option.value === undefined) {
         return inline === undefined
           ? withOption(state, key, true)
-          : withProblem(state, `${optionName(option)} takes no value.`);
+          : withMisplaced(state, `${optionName(option)} takes no value.`);
       }
       return inline === undefined
         ? { ...state, pending: { key, option } }
@@ -183,7 +185,7 @@ function setValue(state: ScanState, key: string, option: ValueOption, text: stri
   const read = readValue(option.value, text, optionName(option));
   return read.kind === 'value'
     ? withOption(state, key, read.value)
-    : withProblemText(state, read.problem);
+    : withProblemText(withOption(state, key, undefined), read.problem);
 }
 
 function scanArgument(state: ScanState, word: string): ScanState {
@@ -192,7 +194,7 @@ function scanArgument(state: ScanState, word: string): ScanState {
   if (declared.kind === 'subcommands') {
     const subcommand = declared.commands.find((command) => command.name === word);
     if (!subcommand) {
-      return { ...withProblem(state, `Unknown ${declared.placeholder}: ${word}`), stopped: true };
+      return { ...withMisplaced(state, `Unknown ${declared.placeholder}: ${word}`), stopped: true };
     }
     return {
       ...state,
@@ -207,15 +209,15 @@ function scanArgument(state: ScanState, word: string): ScanState {
   if (positional) {
     const read = readValue(positional.value, word, positional.name);
     return read.kind === 'value'
-      ? { ...state, current: { ...level, positionals: [...level.positionals, read.value] } }
-      : withProblemText(state, read.problem);
+      ? withPositional(state, read.value)
+      : withProblemText(withPositional(state, undefined), read.problem);
   }
-  return withProblem(state, `Unexpected argument: ${word}`);
+  return withMisplaced(state, `Unexpected argument: ${word}`);
 }
 
 function withHelp(state: ScanState, name: string, inline: string | undefined): ScanState {
   if (inline !== undefined) {
-    return withProblem(state, `${name} takes no value.`);
+    return withMisplaced(state, `${name} takes no value.`);
   }
   return state.help === undefined ? { ...state, help: state.current } : state;
 }
@@ -225,10 +227,18 @@ function withOption(state: ScanState, key: string, value: unknown): ScanState {
   return { ...state, current: { ...level, options: new Map([...level.options, [key, value]]) } };
 }
 
-function withProblem(state: ScanState, message: string): ScanState {
-  return withProblemText(state, plain(message));
+function withPositional(state: ScanState, value: unknown): ScanState {
+  const level = state.current;
+  return { ...state, current: { ...level, positionals: [...level.positionals, value] } };
 }
 
+// A problem with a word that has no place in the command, or a place it may
+// not take, after which the places of the words are uncertain.
+function withMisplaced(state: ScanState, message: string): ScanState {
+  return { ...withProblemText(state, plain(message)), misplaced: true };
+}
+
+// The problem, unless one was found before.
 function withProblemText(state: ScanState, message: ProblemText): ScanState {
   return state.problem ? state : { ...state, problem: { message, level: state.current } };
 }

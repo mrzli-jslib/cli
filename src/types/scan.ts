@@ -10,13 +10,15 @@ export interface Level {
   // run for run's subcommand gallery.
   readonly prefix: readonly string[];
   // The values of the options given, by their names in the values. A flag's
-  // is true.
+  // is true. A value that cannot be read, such as x for a number, is
+  // undefined, so that the option still counts as given.
   readonly options: ReadonlyMap<string, unknown>;
   // Whether -- has ended the options, so that a word that starts with - is an
   // argument, or, in a command that passes words on, a passed-on word.
   readonly dashed: boolean;
   // The values of the positional arguments given, one for each word, in
-  // order. A repeating last one has all the values from its place on.
+  // order. A repeating last one has all the values from its place on. A value
+  // that cannot be read is undefined, so that its word still takes its place.
   readonly positionals: readonly unknown[];
   readonly rest: readonly string[];
 }
@@ -63,6 +65,11 @@ export interface ScanState {
   readonly current: Level;
   readonly pending: Pending | undefined;
   readonly problem: Problem | undefined;
+  // Whether a word has had no place in the command, or a place it may not
+  // take, such as an unknown option or an option given twice, so that the
+  // places of the words after it are uncertain. A value that cannot be read,
+  // such as x for a number, is a problem too, but its word has its place.
+  readonly misplaced: boolean;
   // Whether the words after a problem can no longer be read, as after an
   // unknown subcommand.
   readonly stopped: boolean;

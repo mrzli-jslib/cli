@@ -924,6 +924,13 @@ describe('parse', () => {
           expect(actual).toBe('-h');
         });
 
+        it('leaves a help option to the program after a positional value that cannot be read', () => {
+          const actual = errorOf(parseIn(exec, ['staging', '--help']));
+          expect(firstLine(actual.message)).toBe(
+            'Invalid environment: staging; the choices: dev, prod.',
+          );
+        });
+
         it('leaves a help option among the passed-on words to the program', () => {
           const plain = subcommandOf(parseIn(run, ['cli', 'data', '--help'])).subcommand;
           const dashed = subcommandOf(parseIn(run, ['app', '--', '-h'])).subcommand;

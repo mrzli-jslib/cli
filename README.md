@@ -153,7 +153,9 @@ Completion offers:
 - on an empty word, the subcommands, leaving out hidden ones, or the values of the next positional argument, for each word of a repeating one,
 - once the word starts with `-`, until `--` or the passed-on words, the options in their long form with `--help`, leaving out those already given; an option with a value is offered as `--name=`, except a path option,
 - after an option with a value, or after `--name=`, that option's values,
-- nothing after a problem, such as an unknown option, and nothing for the words that a command passes on, nor after the `--` that begins them.
+- nothing after a word out of place, such as an unknown option or an option given twice, and nothing for the words that a command passes on, nor after the `--` that begins them.
+
+An earlier value that cannot be read, such as `x` for a number, does not stop completion: its word still takes its place.
 
 A program must not declare a command named `__complete`, because `read` takes that first word as the request.
 

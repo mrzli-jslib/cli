@@ -18,8 +18,9 @@ import {
 
 // Completion of a half-typed line. The scanner reads the words before the one
 // being typed as parse() does, so that completion stops where the passed-on
-// words begin and after a problem, such as an unknown option, where it offers
-// nothing.
+// words begin and after a word out of place, such as an unknown option, where
+// it offers nothing. A value that cannot be read keeps its word's place, so
+// completion goes on after it.
 
 const NOTHING: Completion = { kind: 'words', words: [] };
 const FILES: Completion = { kind: 'files' };
@@ -35,9 +36,10 @@ const FILES: Completion = { kind: 'files' };
  * form, with `--help`, leaving out those already given. An option with a
  * value is offered as `--name=`, except a path option. A list of choices
  * completes its last choice. A path asks the shell for file names. Completion
- * offers nothing after a problem with the words, such as an unknown option,
- * and nothing for the words that the command passes on, nor after the `--`
- * that begins them.
+ * offers nothing after a word out of place, such as an unknown option or an
+ * option given twice, and nothing for the words that the command passes on,
+ * nor after the `--` that begins them. An earlier value that cannot be read,
+ * such as `x` for a number, does not stop it.
  *
  * @param command The command's declaration.
  * @param words The words after the command's name, the last one being typed.
@@ -90,7 +92,7 @@ export async function completeWords(
 ): Promise<Completion> {
   const typed = words.at(-1) ?? '';
   const state = scanWords(startScan(command, []), words.slice(0, -1));
-  if (state.problem) {
+  if (state.misplaced) {
     return NOTHING;
   }
   if (state.pending) {
