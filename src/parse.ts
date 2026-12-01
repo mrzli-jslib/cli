@@ -18,7 +18,9 @@ import { levelsOf, optionName, scanWords, startScan } from './utils/scan';
 export const USAGE_EXIT_CODE = 2;
 
 /**
- * Reads the words after a command's name by its declaration.
+ * Reads a program's words by its declaration. A program is one command whose
+ * subcommands are its commands, nested as deep as needed, so the values hold
+ * the subcommand given, with its name and its own values.
  *
  * The command's own options come first, in any order. Its arguments begin at
  * the first plain word, or after `--`: its subcommand, whose own words follow,
@@ -29,29 +31,26 @@ export const USAGE_EXIT_CODE = 2;
  * follows, whatever else is wrong. Otherwise, the first problem is reported,
  * followed by the usage of the command or subcommand it is in.
  *
- * @param command The command's declaration, written `as const` so that the
- * values are typed from it.
- * @param words The words after the command's name.
- * @param prefix The words that name the command's parents in the usage, such
- * as `['bin/dev']`. It is empty for the program itself.
+ * @param command The program's declaration, written `as const` so that the
+ * values are typed from it. Its name, such as `bin/dev`, starts the usage.
+ * @param words The words after the program's name.
  * @returns The values to run with, the help text, or an error with exit code
  * `USAGE_EXIT_CODE`. The help and the usage wrap at 80 columns.
- * @throws {Error} When `command` is not a command declaration, or `words` or
- * `prefix` is not an array of strings. The message names the part that does
- * not fit, such as `'words' must be an array of strings, got [1]`.
+ * @throws {Error} When `command` is not a command declaration, or `words` is
+ * not an array of strings. The message names the part that does not fit, such
+ * as `'words' must be an array of strings, got [1]`.
  * @example
- * const result = parse(build, ['--all'], ['bin/dev']);
- * // { outcome: 'parsed', values: { options: { all: true }, positionals: { target: undefined } } }
+ * const result = parse(program, ['build', '--all']);
+ * // { outcome: 'parsed', values: { options: {}, subcommand: {
+ * //   name: 'build', options: { all: true }, positionals: { target: undefined } } } }
  */
 export function parse<const TCommand extends Command>(
   command: TCommand,
   words: readonly string[],
-  prefix: readonly string[],
 ): ParseResult<TCommand> {
   checkCommand(command, 'command');
   checkStrings(words, 'words');
-  checkStrings(prefix, 'prefix');
-  const state = scanWords(startScan(command, prefix), words, DEFAULT_WIDTH);
+  const state = scanWords(startScan(command, []), words, DEFAULT_WIDTH);
   if (state.help !== undefined) {
     const { command: asked, prefix: parents } = state.help;
     return { outcome: 'help', text: helpText(asked, parents, DEFAULT_WIDTH) };
@@ -73,7 +72,8 @@ export function parse<const TCommand extends Command>(
  * declaration cannot express, such as two options that exclude each other.
  *
  * @param command The command's declaration.
- * @param prefix The words that name the command's parents, as for `parse`.
+ * @param prefix The words that name the command's parents, such as
+ * `['bin/dev']` for the program `bin/dev`'s command `build`.
  * @param problem The problem, as a sentence.
  * @returns The error, with the usage wrapped at 80 columns.
  * @throws {Error} When `command` is not a command declaration, `prefix` is not

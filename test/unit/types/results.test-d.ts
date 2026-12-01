@@ -1,7 +1,7 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
 import type { SubcommandValues, Values } from '../../../src/types/results';
-import { build, copy, run, test as testCommand, verify } from '../test-commands';
+import { build, copy, devCommand, run, test as testCommand, verify } from '../test-commands';
 
 describe('results', () => {
   describe('Values', () => {
@@ -48,6 +48,31 @@ describe('results', () => {
       expectTypeOf<Extract<Actual, { readonly name: 'gallery' }>['options']>().toEqualTypeOf<{
         readonly scale: number | undefined;
       }>();
+    });
+  });
+
+  describe('Values of a program', () => {
+    it('types the subcommands nested in the program by their names', () => {
+      type Actual = Values<typeof devCommand>['subcommand'];
+      type Run = Extract<Actual, { readonly name: 'run' }>['subcommand'];
+      type Gallery = Extract<Run, { readonly name: 'gallery' }>;
+      type CheckStartApp = Extract<
+        Extract<Actual, { readonly name: 'check-start' }>['subcommand'],
+        { readonly name: 'app' }
+      >;
+      expectTypeOf<Run['name']>().toEqualTypeOf<'app' | 'gallery' | 'cli'>();
+      expectTypeOf<Gallery['options']>().toEqualTypeOf<{ readonly scale: number | undefined }>();
+      expectTypeOf<Gallery['rest']>().toEqualTypeOf<readonly string[]>();
+      expectTypeOf<CheckStartApp['options']>().toEqualTypeOf<{ readonly software: boolean }>();
+    });
+
+    it('narrows the subcommand by a check of its name', () => {
+      type Given = Values<typeof devCommand>['subcommand'];
+      const targetOf = (given: Given) =>
+        given.name === 'build' ? given.positionals.target : undefined;
+      expectTypeOf(targetOf).returns.toEqualTypeOf<
+        'trading-desktop' | 'trading-cli' | 'support-io' | undefined
+      >();
     });
   });
 

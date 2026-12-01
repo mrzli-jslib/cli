@@ -10,19 +10,45 @@ import {
   build,
   checkStart,
   copy,
+  devCommand,
   integrate,
   run,
   test as testCommand,
   verify,
 } from './test-commands';
 
-const PREFIX = ['bin/dev'];
+// A program with one command, the command under test.
+function programOf<const TCommand extends Command>(command: TCommand) {
+  return {
+    name: 'bin/dev',
+    summary: 'The commands.',
+    description: '',
+    options: {},
+    arguments: {
+      kind: 'subcommands',
+      placeholder: 'command',
+      heading: 'Commands',
+      commands: [command],
+    },
+  } as const;
+}
+
+// Reads the command's words after bin/dev and the command's name.
+function parseIn<const TCommand extends Command>(command: TCommand, words: readonly string[]) {
+  return parse(programOf(command), [command.name, ...words]);
+}
 
 function valuesOf<TCommand extends Command>(result: ParseResult<TCommand>): Values<TCommand> {
   if (result.outcome !== 'parsed') {
     throw new Error(`Expected values, got ${JSON.stringify(result)}`);
   }
   return result.values;
+}
+
+function subcommandOf<TCommand extends Command>(
+  result: ParseResult<ReturnType<typeof programOf<TCommand>>>,
+): Values<ReturnType<typeof programOf<TCommand>>>['subcommand'] {
+  return valuesOf(result).subcommand;
 }
 
 function errorOf<TCommand extends Command>(result: ParseResult<TCommand>): ParseResultError {
@@ -47,25 +73,25 @@ describe('parse', () => {
   describe('parse()', () => {
     describe('options', () => {
       it('gives false for a flag not given, and undefined for another option', () => {
-        const actual = valuesOf(parse(verify, [], PREFIX)).options;
+        const actual = subcommandOf(parseIn(verify, [])).options;
         expect(actual).toEqual({ kind: undefined, skipGpu: false, full: false });
       });
 
       it('reads a value as the next word or after =', () => {
-        const nextWord = valuesOf(parse(verify, ['--kind', 'code'], PREFIX)).options.kind;
-        const inline = valuesOf(parse(verify, ['--kind=code'], PREFIX)).options.kind;
+        const nextWord = subcommandOf(parseIn(verify, ['--kind', 'code'])).options.kind;
+        const inline = subcommandOf(parseIn(verify, ['--kind=code'])).options.kind;
         expect([nextWord, inline]).toEqual(['code', 'code']);
       });
 
       it('reads options in any order among themselves', () => {
         const words = ['--full', '--kind=tooling', '--skip-gpu'];
-        const actual = valuesOf(parse(verify, words, PREFIX)).options;
+        const actual = subcommandOf(parseIn(verify, words)).options;
         expect(actual).toEqual({ kind: 'tooling', skipGpu: true, full: true });
       });
 
       it('splits a list at its commas, without empty or repeated choices', () => {
-        const plain = valuesOf(parse(testCommand, ['--only', 'unit,quick'], PREFIX)).options.only;
-        const messy = valuesOf(parse(testCommand, ['--only=gpu,,gpu,unit,'], PREFIX)).options.only;
+        const plain = subcommandOf(parseIn(testCommand, ['--only', 'unit,quick'])).options.only;
+        const messy = subcommandOf(parseIn(testCommand, ['--only=gpu,,gpu,unit,'])).options.only;
         expect([plain, messy]).toEqual([
           ['unit', 'quick'],
           ['gpu', 'unit'],
@@ -73,7 +99,7 @@ describe('parse', () => {
       });
 
       it('reads a number', () => {
-        const actual = valuesOf(parse(run, ['gallery', '--scale', '1.5'], PREFIX)).subcommand;
+        const actual = subcommandOf(parseIn(run, ['gallery', '--scale', '1.5'])).subcommand;
         expect(actual).toEqual({
           name: 'gallery',
           options: { scale: 1.5 },
@@ -83,13 +109,13 @@ describe('parse', () => {
       });
 
       it('reads numbers in order without repeats', () => {
-        const many = valuesOf(parse(testCommand, ['--scales', '1.25,2,1.25'], PREFIX));
-        const one = valuesOf(parse(testCommand, ['--scales=2'], PREFIX));
+        const many = subcommandOf(parseIn(testCommand, ['--scales', '1.25,2,1.25']));
+        const one = subcommandOf(parseIn(testCommand, ['--scales=2']));
         expect([many.options.scales, one.options.scales]).toEqual([[1.25, 2], [2]]);
       });
 
       it('takes a free value and a path as they are, also when they start with -', () => {
-        const actual = valuesOf(parse(copy, ['--contact', '-me', '--file=a b'], PREFIX)).options;
+        const actual = subcommandOf(parseIn(copy, ['--contact', '-me', '--file=a b'])).options;
         expect(actual).toEqual({ contact: '-me', file: 'a b' });
       });
     });
@@ -152,7 +178,7 @@ describe('parse', () => {
       ];
       for (const { description, command, words, expected } of ERROR_EXAMPLES) {
         it(description, () => {
-          const actual = errorOf(parse(command, words, PREFIX));
+          const actual = errorOf(parseIn(command, words));
           expect(actual).toEqual({ outcome: 'error', message: expected, exitCode: 2 });
         });
       }
@@ -300,7 +326,7 @@ describe('parse', () => {
       ];
       for (const { description, command, words, expected } of PROBLEM_EXAMPLES) {
         it(description, () => {
-          const actual = errorOf(parse(command, words, PREFIX));
+          const actual = errorOf(parseIn(command, words));
           expect([firstLine(actual.message), actual.exitCode]).toEqual([expected, 2]);
         });
       }
@@ -319,7 +345,7 @@ describe('parse', () => {
             },
           },
         } as const satisfies Command;
-        const { message } = errorOf(parse(command, ['--program', 'x'], PREFIX));
+        const { message } = errorOf(parseIn(command, ['--program', 'x']));
         const [head = '', ...lines] = (message.split('\nUsage:')[0] ?? '').split('\n');
         expect(head).toBe('Invalid --program: x; the choices:');
         expect(lines.length).toBeGreaterThan(1);
@@ -330,18 +356,39 @@ describe('parse', () => {
 
     describe('subcommands', () => {
       it('gives the subcommand and its own values', () => {
-        const actual = valuesOf(parse(checkStart, ['app', '--software'], PREFIX));
+        const actual = subcommandOf(parseIn(checkStart, ['app', '--software']));
         expect(actual).toEqual({
+          name: 'check-start',
           options: {},
           subcommand: { name: 'app', options: { software: true }, positionals: {} },
         });
+      });
+
+      it('reads a program by its declaration, the subcommands nested', () => {
+        const actual = parse(devCommand, ['run', 'gallery', '--scale=2', 'x']);
+        expect(actual).toEqual({
+          outcome: 'parsed',
+          values: {
+            options: {},
+            subcommand: {
+              name: 'run',
+              options: {},
+              subcommand: { name: 'gallery', options: { scale: 2 }, positionals: {}, rest: ['x'] },
+            },
+          },
+        });
+      });
+
+      it("gives the program's help, named by the program", () => {
+        const actual = helpOf(parse(devCommand, ['-h']));
+        expect(firstLine(actual)).toBe('Usage: bin/dev <command> [arguments]');
       });
     });
 
     describe('passed-on words', () => {
       it('start at the first plain word, after which nothing is read', () => {
         const words = ['cli', 'data', 'market-data', 'eodhd', 'fetch', '--stocks', 'KO'];
-        const actual = valuesOf(parse(run, words, PREFIX)).subcommand;
+        const actual = subcommandOf(parseIn(run, words)).subcommand;
         expect(actual).toEqual({
           name: 'cli',
           options: {},
@@ -352,8 +399,9 @@ describe('parse', () => {
 
       it('start after an option and its value', () => {
         const words = ['--program', 'support-io-tests', 'Class::function'];
-        const actual = valuesOf(parse(testCommand, words, PREFIX));
+        const actual = subcommandOf(parseIn(testCommand, words));
         expect(actual).toEqual({
+          name: 'test',
           options: {
             program: 'support-io-tests',
             only: undefined,
@@ -369,7 +417,7 @@ describe('parse', () => {
 
       it('start after --, so that options can go to the program, and a second -- goes on', () => {
         const words = ['app', '--', '--flag', '--', 'x'];
-        const actual = valuesOf(parse(run, words, PREFIX)).subcommand;
+        const actual = subcommandOf(parseIn(run, words)).subcommand;
         expect(actual).toEqual({
           name: 'app',
           options: {},
@@ -379,12 +427,12 @@ describe('parse', () => {
       });
 
       it('take an option word for the program after --', () => {
-        const actual = valuesOf(parse(testCommand, ['--', '-input', 'x.qml'], PREFIX)).rest;
+        const actual = subcommandOf(parseIn(testCommand, ['--', '-input', 'x.qml'])).rest;
         expect(actual).toEqual(['-input', 'x.qml']);
       });
 
       it("include the command's own options after their start", () => {
-        const actual = valuesOf(parse(testCommand, ['Class::function', '--visible'], PREFIX));
+        const actual = subcommandOf(parseIn(testCommand, ['Class::function', '--visible']));
         expect(actual).toMatchObject({
           options: { visible: false },
           rest: ['Class::function', '--visible'],
@@ -392,22 +440,23 @@ describe('parse', () => {
       });
 
       it('may start with - alone, a plain word', () => {
-        const actual = valuesOf(parse(testCommand, ['-', '--full'], PREFIX)).rest;
+        const actual = subcommandOf(parseIn(testCommand, ['-', '--full'])).rest;
         expect(actual).toEqual(['-', '--full']);
       });
     });
 
     describe('positional arguments', () => {
       it('reads a positional argument with choices', () => {
-        const actual = valuesOf(parse(build, ['--sanitize', 'trading-cli'], PREFIX));
+        const actual = subcommandOf(parseIn(build, ['--sanitize', 'trading-cli']));
         expect(actual).toEqual({
+          name: 'build',
           options: { all: false, sanitize: true },
           positionals: { target: 'trading-cli' },
         });
       });
 
       it('gives undefined for an optional one not given', () => {
-        const actual = valuesOf(parse(build, [], PREFIX)).positionals.target;
+        const actual = subcommandOf(parseIn(build, [])).positionals.target;
         expect(actual).toBeUndefined();
       });
 
@@ -425,9 +474,9 @@ describe('parse', () => {
             ],
           },
         } as const satisfies Command;
-        const known = errorOf(parse(pair, ['a', '--full'], PREFIX)).message;
-        const unknown = errorOf(parse(pair, ['a', '--fll'], PREFIX)).message;
-        const dashed = valuesOf(parse(pair, ['a', '--', '--full'], PREFIX)).positionals;
+        const known = errorOf(parseIn(pair, ['a', '--full'])).message;
+        const unknown = errorOf(parseIn(pair, ['a', '--fll'])).message;
+        const dashed = subcommandOf(parseIn(pair, ['a', '--', '--full'])).positionals;
         expect([firstLine(known), firstLine(unknown), dashed]).toEqual([
           'Options come before the arguments: --full',
           'Unknown option: --fll',
@@ -436,8 +485,8 @@ describe('parse', () => {
       });
 
       it('ends the options with -- after an argument too', () => {
-        const before = valuesOf(parse(copy, ['--contact=me', '--', 'folder'], PREFIX));
-        const after = valuesOf(parse(build, ['trading-cli', '--'], PREFIX));
+        const before = subcommandOf(parseIn(copy, ['--contact=me', '--', 'folder']));
+        const after = subcommandOf(parseIn(build, ['trading-cli', '--']));
         expect([before.positionals.folder, after.positionals.target]).toEqual([
           'folder',
           'trading-cli',
@@ -445,7 +494,7 @@ describe('parse', () => {
       });
 
       it('after --, takes a word that starts with - as an argument', () => {
-        const actual = valuesOf(parse(copy, ['--contact=me', '--', '-x'], PREFIX));
+        const actual = subcommandOf(parseIn(copy, ['--contact=me', '--', '-x']));
         expect(actual.positionals.folder).toBe('-x');
       });
     });
@@ -517,25 +566,25 @@ describe('parse', () => {
       ];
       for (const { description, command, words, expected } of HELP_EXAMPLES) {
         it(description, () => {
-          const actual = helpOf(parse(command, words, PREFIX));
+          const actual = helpOf(parseIn(command, words));
           expect(firstLine(actual)).toBe(expected);
         });
       }
 
       it('gives the same help wherever the help option is', () => {
-        const first = helpOf(parse(verify, ['--help'], PREFIX));
-        const last = helpOf(parse(verify, ['--full', '-h'], PREFIX));
+        const first = helpOf(parseIn(verify, ['--help']));
+        const last = helpOf(parseIn(verify, ['--full', '-h']));
         expect(last).toBe(first);
       });
 
       it('takes a help option after -- as an argument', () => {
-        const actual = valuesOf(parse(integrate, ['--', '-h'], PREFIX)).positionals.branch;
+        const actual = subcommandOf(parseIn(integrate, ['--', '-h'])).positionals.branch;
         expect(actual).toBe('-h');
       });
 
       it('leaves a help option among the passed-on words to the program', () => {
-        const plain = valuesOf(parse(run, ['cli', 'data', '--help'], PREFIX)).subcommand;
-        const dashed = valuesOf(parse(run, ['app', '--', '-h'], PREFIX)).subcommand;
+        const plain = subcommandOf(parseIn(run, ['cli', 'data', '--help'])).subcommand;
+        const dashed = subcommandOf(parseIn(run, ['app', '--', '-h'])).subcommand;
         expect([plain, dashed]).toEqual([
           { name: 'cli', options: {}, positionals: {}, rest: ['data', '--help'] },
           { name: 'app', options: {}, positionals: {}, rest: ['-h'] },
@@ -548,7 +597,7 @@ describe('parse', () => {
         const call = (): void => {
           const command: unknown = undefined;
           // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-          parse(command as Command, [], PREFIX);
+          parse(command as Command, []);
         };
         expect(call).toThrow(new Error("'command' must be a command declaration, got undefined"));
       });
@@ -557,7 +606,7 @@ describe('parse', () => {
         const broken: unknown = { ...verify, options: { kind: { long: 3, description: '' } } };
         const call = (): void => {
           // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-          parse(broken as Command, [], PREFIX);
+          parse(broken as Command, []);
         };
         expect(call).toThrow(
           new Error("'command.options.kind.long' must be a non-empty string, got 3"),
@@ -568,18 +617,9 @@ describe('parse', () => {
         const call = (): void => {
           const words: unknown = [1];
           // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-          parse(verify, words as readonly string[], PREFIX);
+          parse(verify, words as readonly string[]);
         };
         expect(call).toThrow(new Error("'words' must be an array of strings, got [1]"));
-      });
-
-      it('rejects a prefix that is not an array', () => {
-        const call = (): void => {
-          const prefix: unknown = 'bin/dev';
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-          parse(verify, [], prefix as readonly string[]);
-        };
-        expect(call).toThrow(new Error(`'prefix' must be an array of strings, got "bin/dev"`));
       });
     });
   });
@@ -587,7 +627,11 @@ describe('parse', () => {
   describe('usageError()', () => {
     describe('valid', () => {
       it("gives a command's own error in the form of parse's", () => {
-        const actual = usageError(build, PREFIX, '--all builds every target: no target with it.');
+        const actual = usageError(
+          build,
+          ['bin/dev'],
+          '--all builds every target: no target with it.',
+        );
         expect(actual).toEqual({
           message:
             '--all builds every target: no target with it.\nUsage: bin/dev build [--all] [--sanitize] [target]',
@@ -601,7 +645,7 @@ describe('parse', () => {
         const call = (): void => {
           const problem: unknown = undefined;
           // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-          usageError(build, PREFIX, problem as string);
+          usageError(build, ['bin/dev'], problem as string);
         };
         expect(call).toThrow(new Error("'problem' must be a string, got undefined"));
       });
