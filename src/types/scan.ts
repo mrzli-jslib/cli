@@ -4,10 +4,6 @@ import type { ProblemText } from './values';
 // Where the scanner is in the words: the commands it has entered, each a
 // level, and what it has read in each.
 
-// Whether a level still reads its own options, or its arguments: the
-// subcommand's name, the positional arguments and the rest.
-export type Phase = 'options' | 'arguments';
-
 export interface Level {
   readonly command: Command;
   // The words that name the command's parents in its usage, such as bin/dev
@@ -16,7 +12,6 @@ export interface Level {
   // The values of the options given, by their names in the values. A flag's
   // is true.
   readonly options: ReadonlyMap<string, unknown>;
-  readonly phase: Phase;
   // Whether -- has ended the options, so that a word that starts with - is an
   // argument.
   readonly dashed: boolean;

@@ -11,6 +11,7 @@ import {
   checkStart,
   copy,
   devCommand,
+  exec,
   integrate,
   run,
   test as testCommand,
@@ -283,16 +284,16 @@ describe('parse', () => {
             expected: 'Invalid target: tui; the choices: trading-desktop, trading-cli, support-io.',
           },
           {
-            description: 'reports an option after a positional argument as out of place',
+            description: 'reports an unknown option after a positional argument',
             command: integrate,
-            words: ['feature-a', '--no-build'],
-            expected: 'Options come before the arguments: --no-build',
+            words: ['feature-a', '--no-bild'],
+            expected: 'Unknown option: --no-bild',
           },
           {
-            description: 'reports an option with its value after the arguments as out of place',
-            command: copy,
-            words: ['--contact=me', 'folder', '--file=x'],
-            expected: 'Options come before the arguments: --file=x',
+            description: 'reports an option given twice, before and after an argument',
+            command: build,
+            words: ['--all', 'trading-cli', '--all'],
+            expected: '--all is given twice.',
           },
           {
             description: 'reports an argument beyond the declared ones',
@@ -414,6 +415,53 @@ describe('parse', () => {
           });
         });
 
+        it('gives an option to the level it is given at', () => {
+          const remote = {
+            name: 'remote',
+            summary: 'Remotes.',
+            description: '',
+            options: { verbose: { long: 'verbose', description: 'More output.' } },
+            arguments: {
+              kind: 'subcommands',
+              placeholder: 'action',
+              heading: 'Actions',
+              commands: [
+                {
+                  name: 'add',
+                  summary: 'Add a remote.',
+                  description: '',
+                  options: { fetch: { long: 'fetch', description: 'Fetch it.' } },
+                  arguments: {
+                    kind: 'positionals',
+                    positionals: [
+                      {
+                        name: 'name',
+                        description: 'Its name.',
+                        value: { kind: 'text' },
+                        required: true,
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          } as const satisfies Command;
+          const given = subcommandOf(parseIn(remote, ['--verbose', 'add', 'origin', '--fetch']));
+          const late = errorOf(parseIn(remote, ['add', 'origin', '--verbose'])).message;
+          expect([given, firstLine(late)]).toEqual([
+            {
+              name: 'remote',
+              options: { verbose: true },
+              subcommand: {
+                name: 'add',
+                options: { fetch: true },
+                positionals: { name: 'origin' },
+              },
+            },
+            'Unknown option: --verbose',
+          ]);
+        });
+
         it("gives the program's help, named by the program", () => {
           const actual = helpOf(parse(devCommand, ['-h']));
           expect(firstLine(actual)).toBe('Usage: bin/dev <command> [arguments]');
@@ -474,6 +522,40 @@ describe('parse', () => {
           });
         });
 
+        it('read options among the positional arguments, before the passed-on words', () => {
+          const words = ['--user', 'me', 'dev', '--verbose', 'node', 'app.js'];
+          const actual = subcommandOf(parseIn(exec, words));
+          expect(actual).toEqual({
+            name: 'exec',
+            options: { verbose: true, user: 'me' },
+            positionals: { environment: 'dev' },
+            rest: ['node', 'app.js'],
+          });
+        });
+
+        it('start at the first word after the positional arguments, option words included', () => {
+          const words = ['dev', 'node', '--verbose', '--', '-h'];
+          const actual = subcommandOf(parseIn(exec, words));
+          expect(actual).toMatchObject({
+            options: { verbose: false },
+            rest: ['node', '--verbose', '--', '-h'],
+          });
+        });
+
+        it('start after -- once the positional arguments are given', () => {
+          const actual = subcommandOf(parseIn(exec, ['dev', '--', '--verbose']));
+          expect(actual).toMatchObject({ options: { verbose: false }, rest: ['--verbose'] });
+        });
+
+        it('fill the positional arguments first after --', () => {
+          const actual = subcommandOf(parseIn(exec, ['--', 'dev', '--verbose']));
+          expect(actual).toMatchObject({
+            options: { verbose: false },
+            positionals: { environment: 'dev' },
+            rest: ['--verbose'],
+          });
+        });
+
         it('may start with - alone, a plain word', () => {
           const actual = subcommandOf(parseIn(testCommand, ['-', '--full'])).rest;
           expect(actual).toEqual(['-', '--full']);
@@ -495,12 +577,21 @@ describe('parse', () => {
           expect(actual).toBeUndefined();
         });
 
-        it('before --, never takes an option word where an argument is due', () => {
+        it('reads options before, between and after the positional arguments', () => {
           const pair = {
             name: 'pair',
             summary: 'Two words.',
             description: '',
-            options: { full: { long: 'full', description: 'All of it.' } },
+            options: {
+              full: { long: 'full', description: 'All of it.' },
+              tag: {
+                long: 'tag',
+                description: 'A tag.',
+                value: { kind: 'text' },
+                placeholder: 'tag',
+                required: false,
+              },
+            },
             arguments: {
               kind: 'positionals',
               positionals: [
@@ -509,14 +600,20 @@ describe('parse', () => {
               ],
             },
           } as const satisfies Command;
-          const known = errorOf(parseIn(pair, ['a', '--full'])).message;
-          const unknown = errorOf(parseIn(pair, ['a', '--fll'])).message;
-          const dashed = subcommandOf(parseIn(pair, ['a', '--', '--full'])).positionals;
-          expect([firstLine(known), firstLine(unknown), dashed]).toEqual([
-            'Options come before the arguments: --full',
-            'Unknown option: --fll',
-            { first: 'a', second: '--full' },
-          ]);
+          const expected = {
+            name: 'pair',
+            options: { full: true, tag: 'x' },
+            positionals: { first: 'a', second: 'b' },
+          };
+          const before = subcommandOf(parseIn(pair, ['--full', '--tag', 'x', 'a', 'b']));
+          const between = subcommandOf(parseIn(pair, ['a', '--tag=x', '--full', 'b']));
+          const after = subcommandOf(parseIn(pair, ['a', 'b', '--full', '--tag', 'x']));
+          expect([before, between, after]).toEqual([expected, expected, expected]);
+        });
+
+        it('takes an option word after -- as a positional argument', () => {
+          const actual = subcommandOf(parseIn(copy, ['--contact=me', '--', '--file'])).positionals;
+          expect(actual).toEqual({ folder: '--file' });
         });
 
         it('ends the options with -- after an argument too', () => {
@@ -605,6 +702,13 @@ describe('parse', () => {
             expect(firstLine(actual)).toBe(expected);
           });
         }
+
+        it('gives the help for -h between the positional arguments and the passed-on words', () => {
+          const actual = helpOf(parseIn(exec, ['dev', '-h', 'node']));
+          expect(firstLine(actual)).toBe(
+            'Usage: bin/dev exec [--verbose] [--user <user>] <environment> [program]',
+          );
+        });
 
         it('gives the same help wherever the help option is', () => {
           const first = helpOf(parseIn(verify, ['--help']));

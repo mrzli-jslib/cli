@@ -23,14 +23,15 @@ export const USAGE_EXIT_CODE = 2;
  * subcommands are its commands, nested as deep as needed, so the values hold
  * the subcommand given, with its name and its own values.
  *
- * The command's own options come first, in any order. Its arguments begin at
- * the first plain word, or after `--`: its subcommand, whose own words follow,
- * or its positional arguments and then the words it passes on, which are not
- * read. Before `--`, an option word among the positional arguments is out of
- * place. `-` alone is a plain word. A help option, `-h` or `--help`, before
- * the passed-on words asks for the help of the command or subcommand it
- * follows, whatever else is wrong. Otherwise, the first problem is reported,
- * followed by the usage of the command or subcommand it is in.
+ * A command's options may come before, between and after its positional
+ * arguments, in any order. `--` ends them, and `-` alone is a plain word. The
+ * words the command passes on, which are not read, begin at the first word
+ * after its positional arguments are all given. A parent's options come
+ * before its subcommand's name, after which the words are the subcommand's. A
+ * help option, `-h` or `--help`, wherever an option may come, asks for the
+ * help of the command or subcommand it is given at, whatever else is wrong.
+ * Otherwise, the first problem is reported, followed by the usage of the
+ * command or subcommand it is in.
  *
  * @param command The program's declaration, written `as const` so that the
  * values are typed from it. Its name, such as `bin/dev`, starts the usage.

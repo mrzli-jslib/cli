@@ -234,6 +234,35 @@ export const copy = {
   },
 } as const;
 
+// Made up, for a positional argument followed by passed-on words.
+export const exec = {
+  name: 'exec',
+  summary: 'Run a program in an environment.',
+  description: 'Run the program with the environment set up.',
+  options: {
+    verbose: { long: 'verbose', description: 'Show what is set up.' },
+    user: {
+      long: 'user',
+      description: 'The user to run as.',
+      value: { kind: 'text' },
+      placeholder: 'user',
+      required: false,
+    },
+  },
+  arguments: {
+    kind: 'positionals',
+    positionals: [
+      {
+        name: 'environment',
+        description: 'The environment.',
+        value: { kind: 'choice', choices: ['dev', 'prod'] },
+        required: true,
+      },
+    ],
+    rest: { placeholder: 'program', description: 'The program and its arguments.' },
+  },
+} as const;
+
 // A command only for programs to call, which the help and the completion
 // leave out.
 export const hiddenCommand = {

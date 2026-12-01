@@ -6,7 +6,8 @@ import type { ProblemText } from '../types/values';
 import { plain, readValue } from './values';
 
 // The one scanner that both reading and completion use, so that they agree on
-// where a command's own options end. It reads one word at a time into a new
+// where a command's own options end. Options may come before, between and
+// after the positional arguments, until -- or the passed-on words. It reads one word at a time into a new
 // state and keeps the first problem it finds. After an unknown option it reads
 // on, so that a help option further on still counts.
 
@@ -66,12 +67,17 @@ export function optionName(option: Option): string {
   return `--${option.long}`;
 }
 
+// Whether the level still reads option words: until -- or until the words it
+// passes on begin, which they do with the first word that goes to the rest.
+export function readsOptions(level: Level): boolean {
+  return !level.dashed && level.rest.length === 0;
+}
+
 function enter(command: Command, prefix: readonly string[]): Level {
   return {
     command,
     prefix,
     options: new Map(),
-    phase: 'options',
     dashed: false,
     positionals: [],
     rest: [],
@@ -87,14 +93,13 @@ function scanWord(state: ScanState, word: string): ScanState {
     return setValue({ ...state, pending: undefined }, key, option, word);
   }
   const level = state.current;
-  if (level.phase === 'options') {
+  if (readsOptions(level)) {
     if (word === '--') {
-      return { ...state, current: { ...level, phase: 'arguments', dashed: true } };
+      return { ...state, current: { ...level, dashed: true } };
     }
     if (isOptionWord(word)) {
       return scanOption(state, word);
     }
-    return scanArgument({ ...state, current: { ...level, phase: 'arguments' } }, word);
   }
   return scanArgument(state, word);
 }
@@ -152,16 +157,6 @@ function scanArgument(state: ScanState, word: string): ScanState {
     };
   }
   const positional = declared.positionals[level.positionals.length];
-  // Before --, a word that does not go on is never an option's value: help
-  // still counts, and another option is out of place.
-  if (!level.dashed && (positional || !declared.rest)) {
-    if (word === '--') {
-      return { ...state, current: { ...level, dashed: true } };
-    }
-    if (isOptionWord(word)) {
-      return misplacedOption(state, word);
-    }
-  }
   if (positional) {
     const read = readValue(positional.value, word, positional.name);
     return read.kind === 'value'
@@ -172,27 +167,6 @@ function scanArgument(state: ScanState, word: string): ScanState {
     return { ...state, current: { ...level, rest: [...level.rest, word] } };
   }
   return withProblem(state, `Unexpected argument: ${word}`);
-}
-
-// An option word among a command's arguments: the help option, an unknown
-// option, or one of the command's, which come before the arguments.
-function misplacedOption(state: ScanState, word: string): ScanState {
-  const { name, inline } = splitInline(word);
-  const found = findOption(state.current.command, name);
-  switch (found.kind) {
-    case 'help': {
-      return withHelp(state, name, inline);
-    }
-    case 'unknown': {
-      return withProblem(state, `Unknown option: ${name}`);
-    }
-    case 'option': {
-      return withProblem(state, `Options come before the arguments: ${word}`);
-    }
-    default: {
-      return ensureNever(found);
-    }
-  }
 }
 
 function withHelp(state: ScanState, name: string, inline: string | undefined): ScanState {

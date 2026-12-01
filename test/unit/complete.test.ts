@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { complete, completionOutput } from '../../src/complete';
 import type { Command } from '../../src/types/declaration';
 import type { Completion } from '../../src/types/results';
-import { devCommand } from './test-commands';
+import { devCommand, exec } from './test-commands';
 
 // The completion's words, or 'files' when it asks the shell for file names.
 async function completed(words: readonly string[]): Promise<readonly string[] | 'files'> {
@@ -204,7 +204,7 @@ describe('complete', () => {
             expected: ['trading-desktop', 'trading-cli', 'support-io'],
           },
           {
-            description: 'offers the options before the arguments once the word starts with -',
+            description: 'offers the options before an argument once the word starts with -',
             input: ['build', '-'],
             expected: ['--all', '--sanitize', '--help'],
           },
@@ -224,9 +224,9 @@ describe('complete', () => {
             expected: [],
           },
           {
-            description: 'offers no option after an argument',
-            input: ['build', 'trading-cli', '--'],
-            expected: [],
+            description: 'offers the options left after an argument once the word starts with -',
+            input: ['build', '--all', 'trading-cli', '--'],
+            expected: ['--sanitize', '--help'],
           },
           {
             description: 'offers nothing for a word that starts with - after --',
@@ -291,6 +291,44 @@ describe('complete', () => {
           },
         ];
         runExamples(EXAMPLES);
+      });
+
+      describe('options among the arguments', () => {
+        interface ExecExample {
+          readonly description: string;
+          // The words after exec, the last one being typed.
+          readonly input: readonly string[];
+          readonly expected: readonly string[];
+        }
+        const EXEC_EXAMPLES: readonly ExecExample[] = [
+          {
+            description:
+              'offers the options after a positional argument, before the passed-on words',
+            input: ['dev', '-'],
+            expected: ['--verbose', '--user=', '--help'],
+          },
+          {
+            description: 'offers the options left after an option among the arguments',
+            input: ['dev', '--verbose', '--'],
+            expected: ['--user=', '--help'],
+          },
+          {
+            description: 'offers no option once the passed-on words begin',
+            input: ['dev', 'node', '-'],
+            expected: [],
+          },
+          {
+            description: 'offers no option after --',
+            input: ['--', 'dev', '-'],
+            expected: [],
+          },
+        ];
+        for (const { description, input, expected } of EXEC_EXAMPLES) {
+          it(description, async () => {
+            const actual = await complete(exec, input);
+            expect(actual).toEqual({ kind: 'words', words: expected });
+          });
+        }
       });
 
       describe('after a problem', () => {

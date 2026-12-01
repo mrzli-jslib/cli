@@ -4,7 +4,15 @@ import type { Command, ValueKind } from './types/declaration';
 import type { Completion } from './types/results';
 import type { Level } from './types/scan';
 import { checkCommand, checkCompletion, checkStrings } from './utils/check';
-import { findOption, HELP_LONG, optionName, scanWords, splitInline, startScan } from './utils/scan';
+import {
+  findOption,
+  HELP_LONG,
+  optionName,
+  readsOptions,
+  scanWords,
+  splitInline,
+  startScan,
+} from './utils/scan';
 
 // Completion of a half-typed line. The scanner reads the words before the one
 // being typed as parse() does, so that completion stops where the passed-on
@@ -20,7 +28,8 @@ const FILES: Completion = { kind: 'files' };
  * which may be empty. Completion offers the whole words that can replace it:
  * the subcommands, leaving out hidden ones, or the values of the next
  * positional argument or of an option. Once the word starts with `-`, while
- * the command's options may still come, it offers the options instead, in
+ * the command's options may still come, before `--` and the passed-on words,
+ * it offers the options instead, in
  * their long form, with `--help`, leaving out those already given. An option
  * with a value is offered as `--name=`, except a path option. A list of
  * choices completes its last choice. A path asks the shell for file names. Completion offers nothing after a problem with the
@@ -87,7 +96,7 @@ export async function completeWords(
   const level = state.current;
   // A lone - is a plain word, but under the cursor it starts an option. Only
   // a word that starts with - offers options, as git and cargo do.
-  if (level.phase === 'options' && typed.startsWith('-')) {
+  if (readsOptions(level) && typed.startsWith('-')) {
     return await optionCompletion(level, typed);
   }
   return await argumentCompletion(level, typed);

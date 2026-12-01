@@ -10,6 +10,7 @@ import {
   checkStart,
   copy,
   devCommand,
+  exec,
   run,
   test as testCommand,
   verify,
@@ -136,13 +137,24 @@ describe('usage', () => {
           [
             'Arguments:',
             '  [test arguments]  Go to the test programs. They start at the first plain word,',
-            '                    or after -- when the first is an option, and go on as they',
-            "                    are, -- and the command's options included.",
+            "                    or after --, and go on as they are, -- and the command's",
+            '                    options included.',
             '',
             'Options:',
             '  --program <name>  Run one test program.',
             '  --only <part>[,<part>...]',
             '                    Run the named parts.',
+          ].join('\n'),
+        );
+      });
+
+      it('says that the passed-on words start after the positional arguments', () => {
+        const actual = help(exec, ['bin/dev']);
+        expect(actual).toContain(
+          [
+            '  [program]      The program and its arguments. They start after the positional',
+            '                 arguments, at the first plain word or after --, and go on as',
+            "                 they are, -- and the command's options included.",
           ].join('\n'),
         );
       });

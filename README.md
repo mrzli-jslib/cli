@@ -133,11 +133,11 @@ A text value's `suggestions` is a function that returns the suggestions, or a pr
 
 ## How the words are read
 
-- A command's own options come first, in any order. Its arguments begin at the first plain word, or after `--`.
-- After a subcommand's name, the words are the subcommand's. A parent's option after the subcommand's name is unknown to the subcommand.
-- The passed-on words begin after the positional arguments. They are not read, so they may hold `--` and the command's own option names.
-- Before `--`, an option word where a positional argument is due is out of place. After `--`, a word that starts with `-` is an argument. `-` alone is a plain word.
-- A help option before the passed-on words asks for the help of the command or subcommand it follows, whatever else is wrong.
+- A command's options may come before, between and after its positional arguments, in any order, as in git, npm and cargo. A word that starts with `-` is an option word, except `-` alone, which is a plain word.
+- `--` ends the options. After it, every word is a positional argument or a passed-on word, also one that starts with `-`.
+- The passed-on words begin at the first word after the positional arguments are all given, or after `--` once they are. From there no word is read, so the passed-on words may hold `--` and the command's own option names. A command without positional arguments passes on from its first plain word.
+- An option belongs to the command it is given at. A parent's options come before its subcommand's name. After the name, the words are the subcommand's, so a parent's option there is unknown to the subcommand.
+- A help option, `-h` or `--help`, wherever an option may come, asks for the help of the command or subcommand it is given at, whatever else is wrong.
 - Otherwise, the first problem is reported, followed by the usage of the command or subcommand it is in, with exit code 2.
 
 ## Completion
@@ -147,7 +147,7 @@ The completion follows Archon's contract. A shell's completion function runs the
 Completion offers:
 
 - on an empty word, the subcommands, leaving out hidden ones, or the values of the next positional argument,
-- once the word starts with `-`, while the command's options may still come, the options in their long form with `--help`, leaving out those already given; an option with a value is offered as `--name=`, except a path option,
+- once the word starts with `-`, before, between or after the positional arguments, until `--` or the passed-on words, the options in their long form with `--help`, leaving out those already given; an option with a value is offered as `--name=`, except a path option,
 - after an option with a value, or after `--name=`, that option's values,
 - nothing after a problem, such as an unknown option, and nothing for the words that a command passes on.
 

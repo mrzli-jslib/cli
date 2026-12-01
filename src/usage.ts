@@ -16,10 +16,12 @@ const WIDEST_NAME = 24;
 // The least width a description wraps at, however far the names push it.
 const MINIMUM_ROOM = 30;
 
-// How the words passed on are read, the same for every command that passes
-// them on (parse()).
+// How the words passed on are read (parse()), for a command without
+// positional arguments and for one with them.
 const REST_RULE =
-  'They start at the first plain word, or after -- when the first is an option, ' +
+  "They start at the first plain word, or after --, and go on as they are, -- and the command's options included.";
+const REST_AFTER_POSITIONALS_RULE =
+  'They start after the positional arguments, at the first plain word or after --, ' +
   "and go on as they are, -- and the command's options included.";
 
 const HELP_OPTION: Option = {
@@ -120,7 +122,7 @@ export function helpText(command: Command, prefix: readonly string[], width: num
               ? [
                   [
                     `[${declared.rest.placeholder}]`,
-                    `${declared.rest.description} ${REST_RULE}`,
+                    `${declared.rest.description} ${declared.positionals.length === 0 ? REST_RULE : REST_AFTER_POSITIONALS_RULE}`,
                   ] as const,
                 ]
               : []),
