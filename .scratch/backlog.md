@@ -17,3 +17,17 @@ These mistakes pass the check and give confusing behavior:
 
 A check would throw with the path of the part at fault, as the shape check
 does.
+
+## 2. Completion of comma lists and suggestions that depend on earlier words
+
+Added on 2026-12-01, from moving `.meta`'s `bin/dev` onto `cli`. A
+suggestion function doesn't see the typed text or the words before it, so:
+
+- A text value that takes a comma list, such as `--only a,b`, completes only
+  a single name. `.meta`'s completion used to complete each name in the list.
+- Suggestions can't follow the words typed earlier, so `.meta`'s
+  `help <command> <subcommand>` offers every name at that depth, even ones
+  the path doesn't allow.
+
+Both need the suggestion function to receive more context, which changes its
+signature.
