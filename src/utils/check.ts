@@ -109,6 +109,9 @@ function checkArguments(value: unknown, path: string): void {
     const rest = checkRecord(declared['rest'], `${path}.rest`, 'the rest of the words');
     checkName(rest['placeholder'], `${path}.rest.placeholder`);
     checkString(rest['description'], `${path}.rest.description`);
+    if (rest['required'] !== undefined) {
+      checkBoolean(rest['required'], `${path}.rest.required`);
+    }
   }
 }
 

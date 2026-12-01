@@ -39,19 +39,28 @@ type OptionValues<TOptions extends Readonly<Record<string, Option>>> = {
   readonly [TKey in keyof TOptions]: OptionValue<TOptions[TKey]>;
 };
 
-// A repeating positional argument's value is an array of its kind's values,
-// with at least one when it is required. Another's is the value, undefined
-// when it was not given, unless it is required.
+// Several values, with at least one when they are required.
+type Several<TRequired, TValue> = TRequired extends true
+  ? readonly [TValue, ...TValue[]]
+  : readonly TValue[];
+
+// A repeating positional argument's value is an array of its kind's values.
+// Another's is the value, undefined when it was not given, unless it is
+// required.
 type Repetition<TRepeating, TRequired, TValue> = TRepeating extends true
-  ? TRequired extends true
-    ? readonly [TValue, ...TValue[]]
-    : readonly TValue[]
+  ? Several<TRequired, TValue>
   : Presence<TRequired, TValue>;
 
 // A positional argument's repeating, which is unknown when it is left out, so
 // that it does not repeat.
 type RepeatingOf<TPositional> = TPositional extends { readonly repeating?: infer TRepeating }
   ? TRepeating
+  : undefined;
+
+// The passed-on words' required, which is unknown when it is left out, so
+// that they are not required.
+type RestRequiredOf<TRest> = TRest extends { readonly required?: infer TRequired }
+  ? TRequired
   : undefined;
 
 type PositionalValues<TList extends readonly Positional[]> = {
@@ -66,9 +75,9 @@ type ArgumentValues<TArguments> = TArguments extends ArgumentsSubcommands
   ? { readonly subcommand: SubcommandValues<TArguments['commands'][number]> }
   : TArguments extends ArgumentsPositionals
     ? { readonly positionals: PositionalValues<TArguments['positionals']> } & (TArguments extends {
-        readonly rest: object;
+        readonly rest: infer TRest extends object;
       }
-        ? { readonly rest: readonly string[] }
+        ? { readonly rest: Several<RestRequiredOf<TRest>, string> }
         : unknown)
     : never;
 
@@ -88,7 +97,8 @@ export type SubcommandValues<TCommand> = TCommand extends Command
  * The values of a command's words, typed from its declaration: `options`, by
  * the names the declaration gives them, and either `subcommand`, the values of
  * the subcommand given, or `positionals`, by their names, and `rest`, when the
- * command passes words on. A flag is `true` when given. A repeating positional
+ * command passes words on, typed as holding at least one when they are
+ * required. A flag is `true` when given. A repeating positional
  * argument is an array of its values, empty when none is given, and typed as
  * holding at least one when it is required. Any other option or positional
  * argument is `undefined` when not given, unless it is required.

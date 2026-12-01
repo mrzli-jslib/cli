@@ -183,11 +183,18 @@ export interface Positional {
  *
  * @example
  * const rest = { placeholder: 'arguments', description: 'Go to the program.' } as const;
+ * const command = {
+ *   placeholder: 'command',
+ *   description: 'The command to run.',
+ *   required: true,
+ * } as const;
  */
 export interface Rest {
   /** Their name in the usage, such as `test arguments`. */
   readonly placeholder: string;
   readonly description: string;
+  /** Whether at least one word must be passed on. Left out, none must. */
+  readonly required?: boolean;
 }
 
 /** The field that every kind of arguments has. */

@@ -116,7 +116,7 @@ A `Command` has a `name`, a one-line `summary` for its parent's list, a `descrip
 `arguments` is one of these:
 
 - `{ kind: 'subcommands', placeholder, heading, commands }`: the first argument names a subcommand, and the words after it are that subcommand's.
-- `{ kind: 'positionals', positionals, rest? }`: positional arguments in order, the optional ones last, and with `rest`, the words that the command passes on to a program.
+- `{ kind: 'positionals', positionals, rest? }`: positional arguments in order, the optional ones last, and with `rest`, the words that the command passes on to a program. `rest` has a `placeholder` for the usage, a `description` and optionally `required`: when it is `true`, at least one word must be passed on.
 
 The last positional argument may repeat, with `repeating: true`. It then takes its values as separate words, one or more, or any number when it is not required, such as `core cli` in `test core cli`. Its value is an array of its kind's values, empty when none is given, and each word is read and completed as one value. Separate words let the shell expand a glob into them. An option takes several values in one word instead, with a `list` or `numbers` value.
 

@@ -1,4 +1,4 @@
-import type { Command, Option, Positional } from './types/declaration';
+import type { Command, Option, Positional, Rest } from './types/declaration';
 import { checkCommand, checkStrings, checkWidth } from './utils/check';
 import { DEFAULT_WIDTH } from './utils/defaults';
 import { HELP_LONG, HELP_SHORT, optionName } from './utils/scan';
@@ -128,7 +128,7 @@ export function helpText(command: Command, prefix: readonly string[], width: num
             ...(declared.rest
               ? [
                   [
-                    `[${declared.rest.placeholder}]`,
+                    restForm(declared.rest),
                     `${declared.rest.description} ${restRule(declared.positionals)}`,
                   ] as const,
                 ]
@@ -171,7 +171,7 @@ function synopsisParts(command: Command): readonly string[] {
   return [
     ...options,
     ...declared.positionals.map(positionalForm),
-    ...(declared.rest ? [`[${declared.rest.placeholder}]`] : []),
+    ...(declared.rest ? [restForm(declared.rest)] : []),
   ];
 }
 
@@ -199,6 +199,12 @@ function positionalForm(positional: Positional): string {
     return positional.required ? form : `[${form}]`;
   }
   return positional.required ? `<${positional.name}>` : `[${positional.name}]`;
+}
+
+// The passed-on words as the usage shows them: [arguments], or <command>...
+// when they are required.
+function restForm(rest: Rest): string {
+  return rest.required ? `<${rest.placeholder}>...` : `[${rest.placeholder}]`;
 }
 
 // Where the passed-on words start, by the positional arguments before them.

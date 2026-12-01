@@ -6,6 +6,7 @@ import {
   build,
   copy,
   devCommand,
+  each,
   push,
   run,
   test as testCommand,
@@ -86,6 +87,11 @@ describe('results', () => {
     it('has rest only for a command that passes words on', () => {
       expectTypeOf<Values<typeof testCommand>['rest']>().toEqualTypeOf<readonly string[]>();
       expectTypeOf<Values<typeof build>>().not.toHaveProperty('rest');
+    });
+
+    it('types required passed-on words as holding at least one', () => {
+      type Actual = Values<typeof each>['rest'];
+      expectTypeOf<Actual>().toEqualTypeOf<readonly [string, ...string[]]>();
     });
 
     it('types the subcommand given by its name', () => {

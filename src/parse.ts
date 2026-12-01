@@ -157,8 +157,8 @@ function finalProblem(state: ScanState): Problem | undefined {
   return undefined;
 }
 
-// What the level lacks: a required option, a required positional argument or,
-// at the innermost level, its subcommand.
+// What the level lacks: a required option, a required positional argument,
+// required passed-on words or, at the innermost level, its subcommand.
 function missing(level: Level, innermost: boolean): string | undefined {
   const { options, arguments: declared } = level.command;
   const option = Object.entries(options).find(
@@ -174,7 +174,12 @@ function missing(level: Level, innermost: boolean): string | undefined {
   const positional = declared.positionals
     .slice(level.positionals.length)
     .find((candidate) => candidate.required);
-  return positional ? `No ${positional.name} given.` : undefined;
+  if (positional) {
+    return `No ${positional.name} given.`;
+  }
+  return declared.rest?.required && level.rest.length === 0
+    ? `No ${declared.rest.placeholder} given.`
+    : undefined;
 }
 
 // The values from the outermost level in: its options, and its subcommand's

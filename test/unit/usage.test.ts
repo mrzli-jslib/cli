@@ -10,6 +10,7 @@ import {
   checkStart,
   copy,
   devCommand,
+  each,
   exec,
   push,
   run,
@@ -73,6 +74,11 @@ describe('usage', () => {
       it('marks a required repeating positional argument with ...', () => {
         const actual = usage(push, ['bin/dev']);
         expect(actual).toBe('Usage: bin/dev push [--force] <remote> <branch>...');
+      });
+
+      it('marks required passed-on words with angle brackets and ...', () => {
+        const actual = usage(each, ['bin/dev']);
+        expect(actual).toBe('Usage: bin/dev each [--only <names>] <command>...');
       });
 
       it('puts an optional repeating positional argument in square brackets', () => {
@@ -170,6 +176,18 @@ describe('usage', () => {
             '                 earlier starts them right after it, and leaves the positional',
             '                 arguments not yet given unset, or missing if required. They go',
             "                 on as they are, -- and the command's options included.",
+          ].join('\n'),
+        );
+      });
+
+      it('lists required passed-on words in their form', () => {
+        const actual = help(each, ['bin/dev']);
+        expect(actual).toContain(
+          [
+            'Arguments:',
+            '  <command>...  The command to run. They start at the first plain word, or after',
+            "                --, and go on as they are, -- and the command's options",
+            '                included.',
           ].join('\n'),
         );
       });

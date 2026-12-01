@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { checkCommand, checkWidth } from '../../../src/utils/check';
-import { devCommand, push, unitTest, verify } from '../test-commands';
+import { devCommand, each, push, unitTest, verify } from '../test-commands';
 
 const POSITIONALS = { kind: 'positionals', positionals: [] };
 
@@ -22,6 +22,13 @@ describe('check', () => {
         const call = (): void => {
           checkCommand(push, 'command');
           checkCommand(unitTest, 'command');
+        };
+        expect(call).not.toThrow();
+      });
+
+      it('accepts required passed-on words', () => {
+        const call = (): void => {
+          checkCommand(each, 'command');
         };
         expect(call).not.toThrow();
       });
@@ -204,6 +211,17 @@ describe('check', () => {
           input: { ...verify, arguments: { ...POSITIONALS, rest: { description: '' } } },
           expected:
             "'command.arguments.rest.placeholder' must be a non-empty string, got undefined",
+        },
+        {
+          description: 'rejects a rest whose required is not a boolean',
+          input: {
+            ...verify,
+            arguments: {
+              ...POSITIONALS,
+              rest: { placeholder: 'command', description: '', required: 1 },
+            },
+          },
+          expected: "'command.arguments.rest.required' must be a boolean, got 1",
         },
         {
           description: 'rejects missing arguments',

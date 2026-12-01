@@ -343,6 +343,27 @@ export const push = {
   },
 } as const;
 
+// Made up, for passed-on words that are required.
+export const each = {
+  name: 'each',
+  summary: 'Run a command in each library.',
+  description: 'Run the command in each library.',
+  options: {
+    only: {
+      long: 'only',
+      description: 'Only in these libraries.',
+      value: { kind: 'text' },
+      placeholder: 'names',
+      required: false,
+    },
+  },
+  arguments: {
+    kind: 'positionals',
+    positionals: [],
+    rest: { placeholder: 'command', description: 'The command to run.', required: true },
+  },
+} as const;
+
 // A command only for programs to call, which the help and the completion
 // leave out.
 export const hiddenCommand = {

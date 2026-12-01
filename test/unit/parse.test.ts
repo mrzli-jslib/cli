@@ -11,6 +11,7 @@ import {
   checkStart,
   copy,
   devCommand,
+  each,
   exec,
   integrate,
   push,
@@ -595,6 +596,26 @@ describe('parse', () => {
         it('may start with - alone, a plain word', () => {
           const actual = subcommandOf(parseIn(testCommand, ['-', '--full'])).rest;
           expect(actual).toEqual(['-', '--full']);
+        });
+
+        it('read required ones as the others', () => {
+          const plain = subcommandOf(parseIn(each, ['--only', 'cli', 'git', 'status'])).rest;
+          const dashed = subcommandOf(parseIn(each, ['--', '--version'])).rest;
+          expect([plain, dashed]).toEqual([['git', 'status'], ['--version']]);
+        });
+
+        it('are missing when required and none is given', () => {
+          const actual = errorOf(parseIn(each, ['--only', 'cli']));
+          expect(actual).toEqual({
+            outcome: 'error',
+            message: 'No command given.\nUsage: bin/dev each [--only <names>] <command>...',
+            exitCode: 2,
+          });
+        });
+
+        it('are missing when required and none follows --', () => {
+          const actual = errorOf(parseIn(each, ['--']));
+          expect(firstLine(actual.message)).toBe('No command given.');
         });
       });
 
