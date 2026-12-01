@@ -11,7 +11,9 @@ These mistakes pass the check and give confusing behavior:
 - an option named `help` or `h`, which the help option shadows,
 - a required positional argument after an optional one,
 - a subcommand named `__complete`, which `read` takes as the completion
-  request.
+  request,
+- a declaration that contains itself, on which the shape check overflows the
+  stack instead of naming the part at fault.
 
 A check would throw with the path of the part at fault, as the shape check
 does.

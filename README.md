@@ -151,11 +151,11 @@ Completion offers:
 - after an option with a value, or after `--name=`, that option's values,
 - nothing after a problem, such as an unknown option, and nothing for the words that a command passes on.
 
-A program cannot declare a command named `__complete`, because `read` takes that first word as the request.
+A program must not declare a command named `__complete`, because `read` takes that first word as the request.
 
 ## Errors
 
-The exported functions check their arguments, including the whole declaration, and throw an `Error` for invalid input. The message names the part that does not fit, says what it must be and ends with the received value, as in `'command.options.kind.long' must be a non-empty string, got 3`. A completion's promise also rejects when a suggestion source throws or rejects.
+The exported functions check their arguments, including the whole declaration, and throw an `Error` for invalid input, also `read` and `complete` before they return a promise. The message names the part that does not fit, says what it must be and ends with the received value, as in `'command.options.kind.long' must be a non-empty string, got 3`. The promise of `read` or `complete` rejects when a suggestion source throws or rejects.
 
 A problem with the words is not an exception. `parse` and `read` return it as an error with its exit code.
 
@@ -170,7 +170,7 @@ A problem with the words is not an exception. `parse` and `read` return it as an
 - `{ outcome: 'error', message, exitCode }`: print the error and end with the exit code.
 - `{ outcome: 'completion', text }`: print the text, when the first word is `__complete`.
 
-`width` is where the help and the usage wrap, such as the terminal's width.
+`width` is where the help, the usage and a long list of choices in an error wrap, such as the terminal's width.
 
 ```ts
 await read(program, ['__complete', 'bu']);
@@ -225,10 +225,22 @@ usageError(build, ['bin/dev'], 'No target is built in release.');
 
 ### Types
 
-- `Command`, with `Option` (`FlagOption` or `ValueOption`), `Arguments` (`ArgumentsSubcommands` or `ArgumentsPositionals`), `Positional`, `Rest`, `ValueKind` (`ValueKindChoice`, `ValueKindList`, `ValueKindNumber`, `ValueKindNumbers`, `ValueKindText` or `ValueKindPath`) and `SuggestionSource`, describe a declaration.
+A declaration:
+
+- `Command` is a command's or a program's declaration.
+- `Option` is `FlagOption` or `ValueOption`.
+- `Arguments` is `ArgumentsSubcommands` or `ArgumentsPositionals`, with the shared `ArgumentsBase` and its `kind`, an `ArgumentsKindName`.
+- `Positional` is a positional argument, and `Rest` the words passed on.
+- `ValueKind` is `ValueKindChoice`, `ValueKindList`, `ValueKindNumber`, `ValueKindNumbers`, `ValueKindText` or `ValueKindPath`, with the shared `ValueKindBase` and its `kind`, a `ValueKindName`.
+- `SuggestionSource` is a text value's `suggestions` function.
+
+The results:
+
 - `Values<TCommand>` is the typed values of a command's words, and `SubcommandValues<TCommand>` those of the subcommand given.
-- `ReadResult<TCommand>` is what `read` gives, and `ParseResult<TCommand>` what `parse` gives. `UsageError` is an error with its exit code.
-- `Completion` is `CompletionFiles` or `CompletionWords`.
+- `ParseResult<TCommand>` is what `parse` gives: `ParseResultParsed`, `ParseResultHelp` or `ParseResultError`, with the shared `ParseResultBase` and its `outcome`.
+- `ReadResult<TCommand>` is what `read` gives: a `ParseResult` or a `ReadResultCompletion`.
+- `UsageError` is an error with its exit code.
+- `Completion` is `CompletionFiles` or `CompletionWords`, with the shared `CompletionBase` and its `kind`.
 
 ## License
 

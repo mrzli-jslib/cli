@@ -41,8 +41,9 @@ const HELP_OPTION: Option = {
  * terminal's. The default is 80.
  * @returns The usage, on one line or more.
  * @throws {Error} When `command` is not a command declaration, `prefix` is not
- * an array of strings, or `width` is not a positive integer. The message names the part that does not fit, such
- * as `'command.options.kind.long' must be a non-empty string, got 3`.
+ * an array of strings, or `width` is not a positive integer. The message
+ * names the part that does not fit, such as
+ * `'command.options.kind.long' must be a non-empty string, got 3`.
  * @example
  * usage(verify, ['bin/dev']);
  * // 'Usage: bin/dev verify [--kind <kind>] [--full]'

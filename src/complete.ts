@@ -22,8 +22,8 @@ const FILES: Completion = { kind: 'files' };
  * positional argument or of an option. Once the word starts with `-`, while
  * the command's options may still come, it offers the options instead, in
  * their long form, with `--help`, leaving out those already given. An option
- * with a value is offered as `--name=`, except a path option. A list of choices completes its last choice. A path asks the
- * shell for file names. Completion offers nothing after a problem with the
+ * with a value is offered as `--name=`, except a path option. A list of
+ * choices completes its last choice. A path asks the shell for file names. Completion offers nothing after a problem with the
  * words, such as an unknown option, and nothing for the words that the
  * command passes on.
  *

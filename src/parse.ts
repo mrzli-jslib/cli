@@ -41,8 +41,9 @@ export const USAGE_EXIT_CODE = 2;
  * @returns The values to run with, the help text, or an error with exit code
  * `USAGE_EXIT_CODE`.
  * @throws {Error} When `command` is not a command declaration, `words` is not
- * an array of strings, or `width` is not a positive integer. The message names the part that does not fit, such
- * as `'words' must be an array of strings, got [1]`.
+ * an array of strings, or `width` is not a positive integer. The message
+ * names the part that does not fit, such as
+ * `'words' must be an array of strings, got [1]`.
  * @example
  * const result = parse(program, ['build', '--all']);
  * // { outcome: 'parsed', values: { options: {}, subcommand: {
@@ -98,8 +99,7 @@ export function parseWords<TCommand extends Command>(
  * @returns The error.
  * @throws {Error} When `command` is not a command declaration, `prefix` is not
  * an array of strings, `problem` is not a string, or `width` is not a positive
- * integer. The message names the
- * part that does not fit.
+ * integer. The message names the part that does not fit.
  * @example
  * usageError(build, ['bin/dev'], '--all takes no target.');
  * // { message: '--all takes no target.\nUsage: bin/dev build [--all] [target]', exitCode: 2 }

@@ -1,7 +1,7 @@
 import { formatValue } from '@mrzli-jslib/inspect';
 
+import { ARGUMENTS_KIND_NAMES, VALUE_KIND_NAMES } from '../kinds';
 import type { Command } from '../types/declaration';
-import { ARGUMENTS_KIND_NAMES, VALUE_KIND_NAMES } from '../types/kinds';
 import type { Completion } from '../types/results';
 
 // The runtime checks of the exported functions' arguments, for callers that
