@@ -173,7 +173,7 @@ function finalProblem(state: ScanState): Problem | undefined {
     };
   }
   for (const level of levelsOf(state)) {
-    const message = missing(level);
+    const message = missingMessage(level);
     if (message !== undefined) {
       return { message: plain(message), level };
     }
@@ -181,9 +181,10 @@ function finalProblem(state: ScanState): Problem | undefined {
   return undefined;
 }
 
-// What the level lacks: a required option, a required positional argument or
-// required passed-on words.
-function missing(level: Level): string | undefined {
+// The message for what the level lacks: a required option, a required
+// positional argument or required passed-on words; undefined when it lacks
+// nothing.
+function missingMessage(level: Level): string | undefined {
   const { options, arguments: declared } = level.command;
   const option = Object.entries(options).find(
     ([key, declaredOption]) =>

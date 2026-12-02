@@ -131,7 +131,7 @@ function scanWord(state: ScanState, word: string): ScanState {
   }
   if (state.pending !== undefined) {
     const { key, option } = state.pending;
-    return setValue({ ...state, pending: undefined }, key, option, word);
+    return withOptionValue({ ...state, pending: undefined }, key, option, word);
   }
   const level = state.current;
   // The first -- ends the command's own words when it passes words on, and
@@ -175,7 +175,7 @@ function scanOption(state: ScanState, word: string): ScanState {
       }
       return inline === undefined
         ? { ...state, pending: { key, option } }
-        : setValue(state, key, option, inline);
+        : withOptionValue(state, key, option, inline);
     }
     default: {
       return ensureNever(found);
@@ -183,7 +183,15 @@ function scanOption(state: ScanState, word: string): ScanState {
   }
 }
 
-function setValue(state: ScanState, key: string, option: ValueOption, text: string): ScanState {
+// The state with the option's value read from the text, or, when the text is
+// not a value of its kind, with the option given without a value and the
+// problem.
+function withOptionValue(
+  state: ScanState,
+  key: string,
+  option: ValueOption,
+  text: string,
+): ScanState {
   const read = readValue(option.value, text, optionName(option));
   return read.kind === 'value'
     ? withOption(state, key, read.value)
