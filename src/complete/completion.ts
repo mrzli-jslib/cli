@@ -1,7 +1,12 @@
+/** The kinds of completion. */
+export const COMPLETION_KINDS = ['files', 'words'] as const;
+/** A kind of completion, such as `'words'`. */
+export type CompletionKind = (typeof COMPLETION_KINDS)[number];
+
 /** The field that every completion has. */
 export interface CompletionBase {
   /** Which completion it is. */
-  readonly kind: 'files' | 'words';
+  readonly kind: CompletionKind;
 }
 
 /**

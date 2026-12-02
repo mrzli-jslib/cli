@@ -157,18 +157,27 @@ export type ValueKind =
   | ValueKindPath;
 
 /**
+ * The fields that every option has. Whether it has a value tells a flag from
+ * an option with a value.
+ */
+export interface OptionBase {
+  /** The name after `--`, such as `kind`. */
+  readonly long: string;
+  /** The name after `-`, such as `k`. */
+  readonly short?: string;
+  readonly description: string;
+  /** The kind of value it takes; none for a flag. */
+  readonly value?: ValueKind;
+}
+
+/**
  * An option without a value, such as `--full`. The help option, `-h` or
  * `--help`, belongs to every command, so no command declares it.
  *
  * @example
  * const full = { long: 'full', description: 'Show the whole output.' } as const;
  */
-export interface FlagOption {
-  /** The name after `--`, such as `skip-gpu`. */
-  readonly long: string;
-  /** The name after `-`, such as `f`. */
-  readonly short?: string;
-  readonly description: string;
+export interface FlagOption extends OptionBase {
   readonly value?: undefined;
 }
 
@@ -184,12 +193,7 @@ export interface FlagOption {
  *   required: false,
  * } as const;
  */
-export interface ValueOption {
-  /** The name after `--`, such as `kind`. */
-  readonly long: string;
-  /** The name after `-`, such as `k`. */
-  readonly short?: string;
-  readonly description: string;
+export interface ValueOption extends OptionBase {
   readonly value: ValueKind;
   /** The value's name in the usage, such as `kind` in `--kind <kind>`. */
   readonly placeholder: string;

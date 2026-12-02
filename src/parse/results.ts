@@ -13,10 +13,15 @@ export interface UsageError {
   readonly exitCode: number;
 }
 
+/** The outcomes of `parse`. */
+export const PARSE_OUTCOMES = ['parsed', 'help', 'error'] as const;
+/** An outcome of `parse`, such as `'parsed'`. */
+export type ParseOutcome = (typeof PARSE_OUTCOMES)[number];
+
 /** The field that every result of `parse` has. */
 export interface ParseResultBase {
   /** Which result it is. */
-  readonly outcome: 'parsed' | 'help' | 'error';
+  readonly outcome: ParseOutcome;
 }
 
 /**

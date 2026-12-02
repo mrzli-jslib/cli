@@ -5,8 +5,12 @@ import { plain, type ProblemText } from './problem-text';
 
 const DECIMAL = /^-?(\d+(\.\d*)?|\.\d+)$/;
 
+// The kinds of what reading a value gives.
+export const READ_VALUE_KINDS = ['value', 'problem'] as const;
+export type ReadValueKind = (typeof READ_VALUE_KINDS)[number];
+
 export interface ReadValueBase {
-  readonly kind: 'value' | 'problem';
+  readonly kind: ReadValueKind;
 }
 
 export interface ReadValueValue extends ReadValueBase {

@@ -1,6 +1,20 @@
 import type { Command } from '../declaration';
 import type { ParseResult } from '../parse';
 
+/** The outcomes of `read`: those of `parse`, and the completion. */
+export const READ_OUTCOMES = ['parsed', 'help', 'error', 'completion'] as const;
+/** An outcome of `read`, such as `'completion'`. */
+export type ReadOutcome = (typeof READ_OUTCOMES)[number];
+
+/**
+ * The field that every result of `read` has. The results of `parse` have it
+ * through `ParseResultBase`, whose outcomes are among these.
+ */
+export interface ReadResultBase {
+  /** Which result it is. */
+  readonly outcome: ReadOutcome;
+}
+
 /**
  * The completion text for Archon's completion request, to print to the
  * standard output.
@@ -8,7 +22,7 @@ import type { ParseResult } from '../parse';
  * @example
  * const result: ReadResultCompletion = { outcome: 'completion', text: 'words\nverify\n' };
  */
-export interface ReadResultCompletion {
+export interface ReadResultCompletion extends ReadResultBase {
   readonly outcome: 'completion';
   readonly text: string;
 }

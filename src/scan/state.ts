@@ -35,8 +35,12 @@ export interface Problem {
   readonly level: Level;
 }
 
+// The kinds of an option word's meaning.
+export const FOUND_OPTION_KINDS = ['help', 'option', 'unknown'] as const;
+export type FoundOptionKind = (typeof FOUND_OPTION_KINDS)[number];
+
 export interface FoundOptionBase {
-  readonly kind: 'help' | 'option' | 'unknown';
+  readonly kind: FoundOptionKind;
 }
 
 // The help option.

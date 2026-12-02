@@ -1,7 +1,11 @@
+// The kinds of a problem's text.
+export const PROBLEM_TEXT_KINDS = ['plain', 'choices'] as const;
+export type ProblemTextKind = (typeof PROBLEM_TEXT_KINDS)[number];
+
 // A problem's text as data, so that the width it wraps at is chosen only when
 // it is printed.
 export interface ProblemTextBase {
-  readonly kind: 'plain' | 'choices';
+  readonly kind: ProblemTextKind;
 }
 
 // A sentence that does not wrap.
