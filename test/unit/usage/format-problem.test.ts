@@ -82,7 +82,7 @@ describe('format-problem', () => {
           choices: ['a', 'b'],
         };
         const actual = formatProblem(problem, 10);
-        expect(actual.split('\n')[0]).toBe('Invalid --kind: z; the choices:');
+        expect(actual).toBe(['Invalid --kind: z; the choices:', '  a, b.'].join('\n'));
       });
     });
   });

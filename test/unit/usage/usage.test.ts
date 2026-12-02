@@ -16,6 +16,15 @@ import {
   verify,
 } from '../test-commands';
 
+// A command with no options and no arguments.
+const bare: Command = {
+  name: 'bare',
+  summary: 'Bare.',
+  description: 'Bare.',
+  options: {},
+  arguments: { kind: 'positionals', positionals: [] },
+};
+
 describe('usage', () => {
   describe('usage()', () => {
     describe('valid', () => {
@@ -388,13 +397,6 @@ describe('usage', () => {
 
   describe('usageText()', () => {
     it('gives the name alone for a command with no options or arguments', () => {
-      const bare: Command = {
-        name: 'bare',
-        summary: 'Bare.',
-        description: 'Bare.',
-        options: {},
-        arguments: { kind: 'positionals', positionals: [] },
-      };
       const actual = usageText(bare, ['bin/dev'], 80);
       expect(actual).toBe('Usage: bin/dev bare');
     });
@@ -407,13 +409,6 @@ describe('usage', () => {
 
   describe('helpText()', () => {
     it('gives only the usage, the description and the options for a command with nothing else', () => {
-      const bare: Command = {
-        name: 'bare',
-        summary: 'Bare.',
-        description: 'Bare.',
-        options: {},
-        arguments: { kind: 'positionals', positionals: [] },
-      };
       const actual = helpText(bare, ['bin/dev'], 80);
       expect(actual).toBe(
         ['Usage: bin/dev bare', 'Bare.', '', 'Options:', '  -h, --help  Show this help.'].join(

@@ -39,12 +39,28 @@ describe('wrap', () => {
           expected: ['aaa bbb', '  ccc'],
         },
         {
+          description: 'counts the rest prefix in the width of each further line',
+          words: ['aaa', 'bbb', 'ccc', 'ddd'],
+          width: 7,
+          first: '',
+          rest: '  ',
+          expected: ['aaa bbb', '  ccc', '  ddd'],
+        },
+        {
           description: 'starts the first line with the first prefix',
           words: ['a', 'b'],
           width: 10,
           first: '> ',
           rest: '  ',
           expected: ['> a b'],
+        },
+        {
+          description: 'counts the first prefix in the width of the first line',
+          words: ['aaa', 'bbb'],
+          width: 7,
+          first: '> ',
+          rest: '  ',
+          expected: ['> aaa', '  bbb'],
         },
         {
           description: 'keeps a word wider than the width whole, on a line of its own',
@@ -61,6 +77,15 @@ describe('wrap', () => {
           first: '',
           rest: '  ',
           expected: ['abcdefghij', '  y'],
+        },
+        {
+          description:
+            'keeps a first word wider than the width on the first line, after the first prefix',
+          words: ['abcdefghij', 'y'],
+          width: 5,
+          first: '> ',
+          rest: '  ',
+          expected: ['> abcdefghij', '  y'],
         },
         {
           description: 'gives only the first prefix for no words',
