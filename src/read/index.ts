@@ -2,4 +2,5 @@
 // completion request.
 
 export { read } from './read';
-export type { ReadResult, ReadResultCompletion } from './results';
+export { READ_OUTCOMES } from './results';
+export type { ReadOutcome, ReadResult, ReadResultBase, ReadResultCompletion } from './results';

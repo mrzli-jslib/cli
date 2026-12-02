@@ -4,6 +4,7 @@
 export { parse, parseWords, USAGE_EXIT_CODE, usageError } from './parse';
 export { PARSE_OUTCOMES } from './results';
 export type {
+  ParseOutcome,
   ParseResult,
   ParseResultBase,
   ParseResultError,

@@ -278,7 +278,7 @@ usageError(build, ['bin/dev'], 'No target is built in release.');
 A declaration:
 
 - `Command` is a command's or a program's declaration.
-- `Option` is `FlagOption` or `ValueOption`.
+- `Option` is `FlagOption` or `ValueOption`, with the shared `OptionBase`.
 - `Arguments` is `ArgumentsSubcommands` or `ArgumentsPositionals`, with the shared `ArgumentsBase` and its `kind`, an `ArgumentsKindName`.
 - `Positional` is a positional argument, and `Rest` the words passed on.
 - `ValueKind` is `ValueKindChoice`, `ValueKindList`, `ValueKindNumber`, `ValueKindNumbers`, `ValueKindText` or `ValueKindPath`, with the shared `ValueKindBase` and its `kind`, a `ValueKindName`.
@@ -287,10 +287,10 @@ A declaration:
 The results:
 
 - `Values<TCommand>` is the typed values of a command's words, and `SubcommandValues<TCommand>` those of the subcommand given.
-- `ParseResult<TCommand>` is what `parse` gives: `ParseResultParsed`, `ParseResultHelp` or `ParseResultError`, with the shared `ParseResultBase` and its `outcome`.
-- `ReadResult<TCommand>` is what `read` gives: a `ParseResult` or a `ReadResultCompletion`.
+- `ParseResult<TCommand>` is what `parse` gives: `ParseResultParsed`, `ParseResultHelp` or `ParseResultError`, with the shared `ParseResultBase` and its `outcome`, a `ParseOutcome` (one of `PARSE_OUTCOMES`).
+- `ReadResult<TCommand>` is what `read` gives: a `ParseResult` or a `ReadResultCompletion`, with the shared `ReadResultBase` and its `outcome`, a `ReadOutcome` (one of `READ_OUTCOMES`).
 - `UsageError` is an error with its exit code.
-- `Completion` is `CompletionFiles` or `CompletionWords`, with the shared `CompletionBase` and its `kind`.
+- `Completion` is `CompletionFiles` or `CompletionWords`, with the shared `CompletionBase` and its `kind`, a `CompletionKind` (one of `COMPLETION_KINDS`).
 
 ## License
 

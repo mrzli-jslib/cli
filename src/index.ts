@@ -1,5 +1,11 @@
-export { complete, completionOutput } from './complete';
-export type { Completion, CompletionBase, CompletionFiles, CompletionWords } from './complete';
+export { COMPLETION_KINDS, complete, completionOutput } from './complete';
+export type {
+  Completion,
+  CompletionBase,
+  CompletionFiles,
+  CompletionKind,
+  CompletionWords,
+} from './complete';
 export type {
   Arguments,
   ArgumentsBase,
@@ -9,6 +15,7 @@ export type {
   Command,
   FlagOption,
   Option,
+  OptionBase,
   Positional,
   Rest,
   SuggestionContext,
@@ -25,8 +32,9 @@ export type {
   ValueKindText,
   ValueOption,
 } from './declaration';
-export { parse, USAGE_EXIT_CODE, usageError } from './parse';
+export { PARSE_OUTCOMES, parse, USAGE_EXIT_CODE, usageError } from './parse';
 export type {
+  ParseOutcome,
   ParseResult,
   ParseResultBase,
   ParseResultError,
@@ -36,6 +44,6 @@ export type {
   UsageError,
   Values,
 } from './parse';
-export { read } from './read';
-export type { ReadResult, ReadResultCompletion } from './read';
+export { READ_OUTCOMES, read } from './read';
+export type { ReadOutcome, ReadResult, ReadResultBase, ReadResultCompletion } from './read';
 export { help, usage } from './usage';

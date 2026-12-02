@@ -2,4 +2,11 @@
 // prints for it.
 
 export { complete, completeWords, completionOutput, formatCompletion } from './complete';
-export type { Completion, CompletionBase, CompletionFiles, CompletionWords } from './completion';
+export { COMPLETION_KINDS } from './completion';
+export type {
+  Completion,
+  CompletionBase,
+  CompletionFiles,
+  CompletionKind,
+  CompletionWords,
+} from './completion';

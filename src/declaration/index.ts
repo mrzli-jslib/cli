@@ -10,6 +10,7 @@ export type {
   Command,
   FlagOption,
   Option,
+  OptionBase,
   Positional,
   Rest,
   SuggestionContext,
