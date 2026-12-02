@@ -119,6 +119,26 @@ const passingOnly: Command = {
   },
 };
 
+// A number as positional argument, and the words that it passes on after it.
+const passingWithCount: Command = {
+  name: 'repeat',
+  summary: 'Passes on after a number.',
+  description: 'A command that passes words on after a number.',
+  options: {},
+  arguments: {
+    kind: 'positionals',
+    positionals: [
+      {
+        name: 'count',
+        description: 'A count.',
+        value: { kind: 'number' },
+        required: false,
+      },
+    ],
+    rest: { placeholder: 'command', description: 'Go to the command.' },
+  },
+};
+
 // A flag, and a repeating last positional argument before the words it
 // passes on.
 const repeatingPassing: Command = {
@@ -689,6 +709,16 @@ describe('scan', () => {
       it('leaves a positional argument unset when its value cannot be read, and gives the next word the next place', () => {
         const actual = scanned(positioned, ['x', 'main']);
         expect(actual.current.positionals).toEqual([undefined, 'main']);
+      });
+
+      it('begins the passed-on words after a positional value that cannot be read', () => {
+        const actual = scanned(passingWithCount, ['x', 'y']);
+        expect(actual.current.positionals).toEqual([undefined]);
+        expect(actual.current.rest).toEqual(['y']);
+        expect(actual.problem?.message).toEqual({
+          kind: 'plain',
+          text: 'Invalid count: x; it takes a number.',
+        });
       });
 
       it('does not ask for help when the help option is given a value', () => {

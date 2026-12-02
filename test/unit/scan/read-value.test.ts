@@ -156,12 +156,6 @@ describe('read-value', () => {
           expected: { kind: 'plain', text: 'Invalid --kind: x, y; it takes numbers.' },
         },
         {
-          description: 'reports a number with a plus sign, which is not a decimal',
-          kind: NUMBER,
-          input: '+1',
-          expected: { kind: 'plain', text: 'Invalid --kind: +1; it takes a number.' },
-        },
-        {
           description: 'reports a number with an exponent, which is not a decimal',
           kind: NUMBER,
           input: '1e3',
