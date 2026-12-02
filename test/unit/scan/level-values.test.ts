@@ -31,79 +31,139 @@ const unit: Positional = {
 
 describe('level-values', () => {
   describe('optionValues()', () => {
-    it('gives a flag false when it was not given, and true when it was', () => {
-      expect(optionValues(declared, new Map()).full).toBe(false);
-      expect(optionValues(declared, new Map([['full', true]])).full).toBe(true);
-    });
-
-    it('gives an option with a value undefined when it was not given', () => {
-      expect(optionValues(declared, new Map()).kind).toBeUndefined();
-    });
-
-    it('gives an option with a value the value it was given', () => {
-      expect(optionValues(declared, new Map([['kind', 'b']])).kind).toBe('b');
-    });
-
-    it('gives undefined for an option given a value that could not be read', () => {
-      expect(optionValues(declared, new Map([['kind', undefined]])).kind).toBeUndefined();
-    });
+    interface Example {
+      readonly description: string;
+      readonly given: ReadonlyMap<string, unknown>;
+      readonly expected: Readonly<Record<string, unknown>>;
+    }
+    const EXAMPLES: readonly Example[] = [
+      {
+        description: 'gives a flag false and an option with a value undefined when not given',
+        given: new Map(),
+        expected: { full: false, kind: undefined },
+      },
+      {
+        description: 'gives a flag true when it was given',
+        given: new Map([['full', true]]),
+        expected: { full: true, kind: undefined },
+      },
+      {
+        description: 'gives an option with a value the value it was given',
+        given: new Map([['kind', 'b']]),
+        expected: { full: false, kind: 'b' },
+      },
+      {
+        description: 'gives undefined for an option given a value that could not be read',
+        given: new Map([['kind', undefined]]),
+        expected: { full: false, kind: undefined },
+      },
+    ];
+    for (const { description, given, expected } of EXAMPLES) {
+      it(description, () => {
+        const actual = optionValues(declared, given);
+        expect(actual).toStrictEqual(expected);
+      });
+    }
 
     it('gives every declared option, in the order declared', () => {
       const actual = optionValues(declared, new Map([['kind', 'a']]));
       expect(Object.keys(actual)).toEqual(['full', 'kind']);
-      expect(actual).toEqual({ full: false, kind: 'a' });
     });
   });
 
   describe('positionalValues()', () => {
-    it('gives each positional argument the value at its place', () => {
-      const actual = positionalValues([branch, unit], ['main']);
-      expect(actual).toEqual({ branch: 'main', unit: [] });
-    });
-
-    it('gives undefined for a positional argument that was not given', () => {
-      const actual = positionalValues([branch], []);
-      expect(actual).toEqual({ branch: undefined });
-    });
-
-    it('gives a repeating last argument the values from its place on', () => {
-      const actual = positionalValues([branch, unit], ['main', 'core', 'cli', 'core']);
-      expect(actual).toEqual({ branch: 'main', unit: ['core', 'cli'] });
-    });
-
-    it('gives undefined for a value that could not be read', () => {
-      const actual = positionalValues([branch], [undefined]);
-      expect(actual).toEqual({ branch: undefined });
-    });
+    interface Example {
+      readonly description: string;
+      readonly positionals: readonly Positional[];
+      readonly given: readonly unknown[];
+      readonly expected: Readonly<Record<string, unknown>>;
+    }
+    const EXAMPLES: readonly Example[] = [
+      {
+        description: 'gives each positional argument the value at its place',
+        positionals: [branch, unit],
+        given: ['main'],
+        expected: { branch: 'main', unit: [] },
+      },
+      {
+        description: 'gives undefined for a positional argument that was not given',
+        positionals: [branch],
+        given: [],
+        expected: { branch: undefined },
+      },
+      {
+        description: 'gives a repeating last argument the values from its place on',
+        positionals: [branch, unit],
+        given: ['main', 'core', 'cli', 'core'],
+        expected: { branch: 'main', unit: ['core', 'cli'] },
+      },
+      {
+        description: 'gives undefined for a value that could not be read',
+        positionals: [branch],
+        given: [undefined],
+        expected: { branch: undefined },
+      },
+    ];
+    for (const { description, positionals, given, expected } of EXAMPLES) {
+      it(description, () => {
+        const actual = positionalValues(positionals, given);
+        expect(actual).toStrictEqual(expected);
+      });
+    }
   });
 
   describe('repeatingValues()', () => {
-    it('gives the values from the index on, without those that could not be read', () => {
-      expect(repeatingValues([undefined, 'a', undefined, 'b'], 0)).toEqual(['a', 'b']);
-    });
-
-    it('leaves out the values before the index', () => {
-      expect(repeatingValues(['x', 'a'], 1)).toEqual(['a']);
-    });
-
-    it('leaves out repeats, keeping the order first given', () => {
-      expect(repeatingValues(['b', 'a', 'b'], 0)).toEqual(['b', 'a']);
-    });
-
-    it('compares lists by their items in order, so a list repeats only with the same order', () => {
-      const given = [
-        ['a', 'b'],
-        ['a', 'b'],
-        ['b', 'a'],
-      ];
-      expect(repeatingValues(given, 0)).toEqual([
-        ['a', 'b'],
-        ['b', 'a'],
-      ]);
-    });
-
-    it('gives an empty list from an index past the values', () => {
-      expect(repeatingValues(['a'], 3)).toEqual([]);
-    });
+    interface Example {
+      readonly description: string;
+      readonly given: readonly unknown[];
+      readonly index: number;
+      readonly expected: readonly unknown[];
+    }
+    const EXAMPLES: readonly Example[] = [
+      {
+        description: 'gives the values from the index on, without those that could not be read',
+        given: [undefined, 'a', undefined, 'b'],
+        index: 0,
+        expected: ['a', 'b'],
+      },
+      {
+        description: 'leaves out the values before the index',
+        given: ['x', 'a'],
+        index: 1,
+        expected: ['a'],
+      },
+      {
+        description: 'leaves out repeats, keeping the order first given',
+        given: ['b', 'a', 'b'],
+        index: 0,
+        expected: ['b', 'a'],
+      },
+      {
+        description:
+          'compares lists by their items in order, so a list repeats only with the same order',
+        given: [
+          ['a', 'b'],
+          ['a', 'b'],
+          ['b', 'a'],
+        ],
+        index: 0,
+        expected: [
+          ['a', 'b'],
+          ['b', 'a'],
+        ],
+      },
+      {
+        description: 'gives an empty list from an index past the values',
+        given: ['a'],
+        index: 3,
+        expected: [],
+      },
+    ];
+    for (const { description, given, index, expected } of EXAMPLES) {
+      it(description, () => {
+        const actual = repeatingValues(given, index);
+        expect(actual).toEqual(expected);
+      });
+    }
   });
 });
