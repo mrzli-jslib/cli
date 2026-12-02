@@ -6,84 +6,72 @@ import { formatProblem } from '../../../src/usage/format-problem';
 describe('format-problem', () => {
   describe('formatProblem()', () => {
     describe('valid', () => {
-      it('gives a plain problem as its text, at any width', () => {
-        const problem: ProblemText = { kind: 'plain', text: 'Unexpected argument: x' };
-        const actual = formatProblem(problem, 5);
-        expect(actual).toBe('Unexpected argument: x');
-      });
-
-      it('puts the choices on the same line when they fit', () => {
-        const problem: ProblemText = {
-          kind: 'choices',
-          subject: '--kind',
-          values: ['z'],
-          choices: ['a', 'b'],
-        };
-        const actual = formatProblem(problem, 80);
-        expect(actual).toBe('Invalid --kind: z; the choices: a, b.');
-      });
-
-      it('puts the choices on the same line when the line is exactly the width', () => {
-        const problem: ProblemText = {
-          kind: 'choices',
-          subject: '--kind',
-          values: ['z'],
-          choices: ['a', 'b'],
-        };
-        const actual = formatProblem(problem, 37);
-        expect(actual).toBe('Invalid --kind: z; the choices: a, b.');
-      });
-
-      it('names several values, separated by commas', () => {
-        const problem: ProblemText = {
-          kind: 'choices',
-          subject: '--kind',
-          values: ['z', 'y'],
-          choices: ['a'],
-        };
-        const actual = formatProblem(problem, 80);
-        expect(actual).toBe('Invalid --kind: z, y; the choices: a.');
-      });
-
-      it('wraps the choices on lines of their own, indented, when they do not fit', () => {
-        const problem: ProblemText = {
-          kind: 'choices',
-          subject: '--kind',
-          values: ['z'],
-          choices: ['a', 'b'],
-        };
-        const actual = formatProblem(problem, 36);
-        expect(actual).toBe(['Invalid --kind: z; the choices:', '  a, b.'].join('\n'));
-      });
-
-      it('fills each wrapped line with as many choices as fit', () => {
-        const problem: ProblemText = {
-          kind: 'choices',
-          subject: '--kind',
-          values: ['z'],
-          choices: ['alpha', 'beta', 'gamma', 'delta', 'epsilon'],
-        };
-        const actual = formatProblem(problem, 20);
-        expect(actual).toBe(
-          [
+      interface Example {
+        readonly description: string;
+        readonly problem: ProblemText;
+        readonly width: number;
+        readonly expected: string;
+      }
+      const EXAMPLES: readonly Example[] = [
+        {
+          description: 'gives a plain problem as its text, at any width',
+          problem: { kind: 'plain', text: 'Unexpected argument: x' },
+          width: 5,
+          expected: 'Unexpected argument: x',
+        },
+        {
+          description: 'puts the choices on the same line when they fit',
+          problem: { kind: 'choices', subject: '--kind', values: ['z'], choices: ['a', 'b'] },
+          width: 80,
+          expected: 'Invalid --kind: z; the choices: a, b.',
+        },
+        {
+          description: 'puts the choices on the same line when the line is exactly the width',
+          problem: { kind: 'choices', subject: '--kind', values: ['z'], choices: ['a', 'b'] },
+          width: 37,
+          expected: 'Invalid --kind: z; the choices: a, b.',
+        },
+        {
+          description: 'names several values, separated by commas',
+          problem: { kind: 'choices', subject: '--kind', values: ['z', 'y'], choices: ['a'] },
+          width: 80,
+          expected: 'Invalid --kind: z, y; the choices: a.',
+        },
+        {
+          description: 'wraps the choices on lines of their own, indented, when they do not fit',
+          problem: { kind: 'choices', subject: '--kind', values: ['z'], choices: ['a', 'b'] },
+          width: 36,
+          expected: ['Invalid --kind: z; the choices:', '  a, b.'].join('\n'),
+        },
+        {
+          description: 'fills each wrapped line with as many choices as fit',
+          problem: {
+            kind: 'choices',
+            subject: '--kind',
+            values: ['z'],
+            choices: ['alpha', 'beta', 'gamma', 'delta', 'epsilon'],
+          },
+          width: 20,
+          expected: [
             'Invalid --kind: z; the choices:',
             '  alpha, beta,',
             '  gamma, delta,',
             '  epsilon.',
           ].join('\n'),
-        );
-      });
-
-      it('keeps the head whole when it is wider than the width', () => {
-        const problem: ProblemText = {
-          kind: 'choices',
-          subject: '--kind',
-          values: ['z'],
-          choices: ['a', 'b'],
-        };
-        const actual = formatProblem(problem, 10);
-        expect(actual).toBe(['Invalid --kind: z; the choices:', '  a, b.'].join('\n'));
-      });
+        },
+        {
+          description: 'keeps the head whole when it is wider than the width',
+          problem: { kind: 'choices', subject: '--kind', values: ['z'], choices: ['a', 'b'] },
+          width: 10,
+          expected: ['Invalid --kind: z; the choices:', '  a, b.'].join('\n'),
+        },
+      ];
+      for (const { description, problem, width, expected } of EXAMPLES) {
+        it(description, () => {
+          const actual = formatProblem(problem, width);
+          expect(actual).toBe(expected);
+        });
+      }
     });
   });
 });
