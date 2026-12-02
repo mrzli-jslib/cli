@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Command } from '../../../src/declaration';
 import type { ParseResult, ParseResultError, Values } from '../../../src/parse';
-import { parse, USAGE_EXIT_CODE, usageError } from '../../../src/parse/parse';
+import { parse, parseWords, USAGE_EXIT_CODE, usageError } from '../../../src/parse/parse';
 import { help } from '../../../src/usage';
 import {
   build,
@@ -1137,6 +1137,40 @@ describe('parse', () => {
           parse(verify, words as readonly string[]);
         };
         expect(call).toThrow(new Error("'words' must be an array of strings, got [1]"));
+      });
+    });
+  });
+
+  describe('parseWords()', () => {
+    describe('valid', () => {
+      it('gives the values of words that read, as parse() does', () => {
+        const actual = parseWords(programOf(verify), ['verify', '--full'], 80);
+        expect(actual).toEqual({
+          outcome: 'parsed',
+          values: {
+            options: {},
+            subcommand: {
+              name: 'verify',
+              options: { kind: undefined, skipGpu: false, full: true },
+              positionals: {},
+            },
+          },
+        });
+      });
+
+      it('gives the help of the command asked for, wrapped at the width given', () => {
+        const actual = parseWords(programOf(verify), ['verify', '--help'], 30);
+        expect(helpOf(actual)).toBe(help(verify, ['bin/dev'], 30));
+      });
+
+      it('gives a problem as an error with the usage of its command and the usage exit code', () => {
+        const actual = parseWords(programOf(verify), ['verify', '--nope'], 80);
+        expect(actual).toEqual({
+          outcome: 'error',
+          message:
+            'Unknown option: --nope\nUsage: bin/dev verify [--kind <kind>] [--skip-gpu] [--full]',
+          exitCode: 2,
+        });
       });
     });
   });
