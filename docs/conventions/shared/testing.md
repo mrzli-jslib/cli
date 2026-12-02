@@ -10,13 +10,13 @@ Copied from the mrzli-jslib meta repository by `.meta/bin/dev libs sync`. Edit i
   `test/integration/`. Benchmarks need no Vitest project, because Vitest's
   benchmark mode separates them by itself. A library gets a Vitest project
   for another kind only when that kind must run separately, not before.
-- A source file's behavior is tested in exactly one test file, named after
-  it, at the same path under its kind's folder as the source file under
+- A source file's runtime behavior is tested in exactly one test file, named
+  after it, at the same path under its kind's folder as the source file under
   `src/`: `src/parse-float.ts` is tested in `test/unit/parse-float.test.ts`,
   and `src/parsing/scan.ts` in `test/unit/parsing/scan.test.ts`.
-- Type behavior, such as the type that a function narrows to or a type
-  helper's result, is tested with Vitest's `expectTypeOf` in a `.test-d.ts`
-  file at the same place, such as
+- Its type behavior, such as the type that a function narrows to or a type
+  helper's result, is tested with Vitest's `expectTypeOf` in exactly one
+  `.test-d.ts` file at the same place, such as
   `test/unit/object/set-property-types.test-d.ts`. Every library runs Vitest
   in its typecheck mode, enabled in `vitest.config.ts`, so `test` checks them
   along with the other tests.

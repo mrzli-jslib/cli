@@ -91,8 +91,8 @@ Oxlint enforces `null` with `unicorn/no-null` and the parameters with
   exported functions, and exported constants whose type the value does not
   make clear.
 - Give every function in `src/` an explicit return type, also an internal
-  one. A lambda whose type comes from where it is passed or assigned, such as
-  a callback, may leave it out.
+  one. A lambda whose type comes from where it is used, such as a callback or
+  a property of a typed object, may leave it out.
 - Use `readonly` fields, and readonly arrays and tuples (`readonly T[]`,
   `ReadonlyArray<T>`, `ReadonlyMap<K, V>`, `ReadonlySet<T>`, `Readonly<T>`),
   for data that the code only reads and at functions' edges. Use `as const`

@@ -76,5 +76,6 @@ is valid and not one that TypeScript makes redundant, that `@param` names and
 describes each parameter, that `@returns` describes the value of a function
 that returns one, that `@throws` has a type and a description, that no block
 is empty and that no tag gives a default value. They check only comments
-that exist. That a public export has a comment, `@template`, `@example` and
-the layout are review checks.
+that exist. These are review checks: that a public export has a comment,
+its `@template` and `@example` tags, the layout, and that only `@throws`
+gives a type.
