@@ -39,9 +39,8 @@ test files of their own. Their behavior is tested only through `parse`,
   `helpText` in `src/usage/usage.ts`;
 - `parseWords` and `formatCompletion`.
 
-`testing.md` asks for one test file per source file and tests for every
-exported function. Either add the test files, starting with `src/scan/`,
-`wrap.ts` and `format-problem.ts`, or state in `testing.md` that a function
-that only other folders use is tested through the library's exports. The
-review recommended the tests. The gap predates the grouping: `utils/` had no
-tests for `scan.ts`, `values.ts` and `wrap.ts` either.
+`testing.md` asks that each source file's behavior be tested in its own test
+file, and never through another file's tests, except a trivial helper that
+its caller's tests cover. Add the test files, starting with `src/scan/`,
+`wrap.ts` and `format-problem.ts`. The gap predates the grouping: `utils/`
+had no tests for `scan.ts`, `values.ts` and `wrap.ts` either.
