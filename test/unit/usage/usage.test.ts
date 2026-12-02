@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Command } from '../../../src/declaration';
-import { help, usage } from '../../../src/usage/usage';
+import { help, helpText, usage, usageText } from '../../../src/usage/usage';
 import {
   build,
   checkStart,
@@ -383,6 +383,43 @@ describe('usage', () => {
         };
         expect(call).toThrow(new Error("'width' must be a positive integer, got 0"));
       });
+    });
+  });
+
+  describe('usageText()', () => {
+    it('gives the name alone for a command with no options or arguments', () => {
+      const bare: Command = {
+        name: 'bare',
+        summary: 'Bare.',
+        description: 'Bare.',
+        options: {},
+        arguments: { kind: 'positionals', positionals: [] },
+      };
+      const actual = usageText(bare, ['bin/dev'], 80);
+      expect(actual).toBe('Usage: bin/dev bare');
+    });
+
+    it('names the command alone when it has no parents', () => {
+      const actual = usageText(verify, [], 80);
+      expect(actual).toBe('Usage: verify [--kind <kind>] [--skip-gpu] [--full]');
+    });
+  });
+
+  describe('helpText()', () => {
+    it('gives only the usage, the description and the options for a command with nothing else', () => {
+      const bare: Command = {
+        name: 'bare',
+        summary: 'Bare.',
+        description: 'Bare.',
+        options: {},
+        arguments: { kind: 'positionals', positionals: [] },
+      };
+      const actual = helpText(bare, ['bin/dev'], 80);
+      expect(actual).toBe(
+        ['Usage: bin/dev bare', 'Bare.', '', 'Options:', '  -h, --help  Show this help.'].join(
+          '\n',
+        ),
+      );
     });
   });
 });
