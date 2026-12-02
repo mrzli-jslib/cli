@@ -48,10 +48,28 @@ describe('read-value', () => {
           expected: 0.5,
         },
         {
+          description: 'a negative decimal without a fraction',
+          kind: NUMBER,
+          input: '-1.',
+          expected: -1,
+        },
+        {
+          description: 'a negative decimal without an integer part',
+          kind: NUMBER,
+          input: '-.5',
+          expected: -0.5,
+        },
+        {
           description: 'numbers separated by commas',
           kind: NUMBERS,
           input: '1.25,2',
           expected: [1.25, 2],
+        },
+        {
+          description: 'numbers without a fraction or an integer part',
+          kind: NUMBERS,
+          input: '1.,.5',
+          expected: [1, 0.5],
         },
         {
           description: 'numbers that leave out repeated and empty items',
@@ -173,6 +191,18 @@ describe('read-value', () => {
           kind: NUMBER,
           input: '+1',
           expected: { kind: 'plain', text: 'Invalid --kind: +1; it takes a number.' },
+        },
+        {
+          description: 'reports the items of numbers with a plus sign or an exponent',
+          kind: NUMBERS,
+          input: '+1,1e3',
+          expected: { kind: 'plain', text: 'Invalid --kind: +1, 1e3; it takes numbers.' },
+        },
+        {
+          description: 'reports a lone dot as not a number',
+          kind: NUMBER,
+          input: '.',
+          expected: { kind: 'plain', text: 'Invalid --kind: .; it takes a number.' },
         },
         {
           description: 'reports a lone dash as not a number',

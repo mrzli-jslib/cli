@@ -131,7 +131,7 @@ A value has one of these kinds:
 | `text`    | `feature-a`    | the text                          | the `suggestions`, if any |
 | `path`    | `src/index.ts` | the text                          | file names, by the shell  |
 
-A number is written as a decimal: an optional `-`, then digits with an optional fraction, such as `2`, `-1`, `1.25`, `1.` or `.5`. A `+` or an exponent, as in `+1` or `1e3`, is not read as a number.
+A number is written as a decimal: an optional `-`, then digits with at most one `.` before, between or after them, such as `2`, `-1`, `1.25`, `1.` or `.5`. A `+` or an exponent, as in `+1` or `1e3`, makes the value invalid.
 
 A text value's `suggestions` is a function that returns the suggestions, or a promise of them, such as Git's branch names. The library calls it only during completion. It receives a `SuggestionContext`, what the words before the one being completed give, so that the suggestions can follow them, as a script follows the app named before it:
 

@@ -111,9 +111,9 @@ export interface ValueKindList<TChoice extends string = string> extends ValueKin
 }
 
 /**
- * A decimal number, such as `2`, `-1` or `1.25`: an optional `-`, then digits
- * with an optional fraction, as in `1.` or `.5`. A `+` or an exponent, as in
- * `1e3`, is not read.
+ * A decimal number: an optional `-`, then digits with at most one `.` before,
+ * between or after them, such as `2`, `-1`, `1.25`, `1.` or `.5`. A `+` or an
+ * exponent, as in `+1` or `1e3`, makes the value invalid.
  *
  * @example
  * const scale = { kind: 'number' } as const;
