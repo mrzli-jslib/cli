@@ -40,6 +40,13 @@ describe('read-value', () => {
         { description: 'a negative number', kind: NUMBER, input: '-1', expected: -1 },
         { description: 'a decimal', kind: NUMBER, input: '1.25', expected: 1.25 },
         { description: 'a negative decimal', kind: NUMBER, input: '-0.5', expected: -0.5 },
+        { description: 'a decimal without a fraction', kind: NUMBER, input: '1.', expected: 1 },
+        {
+          description: 'a decimal without an integer part',
+          kind: NUMBER,
+          input: '.5',
+          expected: 0.5,
+        },
         {
           description: 'numbers separated by commas',
           kind: NUMBERS,
@@ -160,6 +167,12 @@ describe('read-value', () => {
           kind: NUMBER,
           input: '1e3',
           expected: { kind: 'plain', text: 'Invalid --kind: 1e3; it takes a number.' },
+        },
+        {
+          description: 'reports a number with a plus sign, which is not a decimal',
+          kind: NUMBER,
+          input: '+1',
+          expected: { kind: 'plain', text: 'Invalid --kind: +1; it takes a number.' },
         },
         {
           description: 'reports a lone dash as not a number',

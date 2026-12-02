@@ -111,7 +111,9 @@ export interface ValueKindList<TChoice extends string = string> extends ValueKin
 }
 
 /**
- * A decimal number, such as `2`, `-1` or `1.25`.
+ * A decimal number, such as `2`, `-1` or `1.25`: an optional `-`, then digits
+ * with an optional fraction, as in `1.` or `.5`. A `+` or an exponent, as in
+ * `1e3`, is not read.
  *
  * @example
  * const scale = { kind: 'number' } as const;
@@ -121,8 +123,8 @@ export interface ValueKindNumber extends ValueKindBase {
 }
 
 /**
- * Decimal numbers separated by commas, such as `1.25,2`. Repeated numbers are
- * left out.
+ * Decimal numbers separated by commas, such as `1.25,2`, each written as a
+ * `number` value is. Repeated numbers are left out.
  *
  * @example
  * const scales = { kind: 'numbers' } as const;
