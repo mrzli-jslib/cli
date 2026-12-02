@@ -5,24 +5,29 @@ what it does and documents its API.
 
 ## Setup
 
-In a fresh clone or Git worktree, run `bun run setup` instead of
-`bun install`. It links `.links/mrzli-jslib` to the folder that holds the
-libraries, and then runs `bun install`, which cannot resolve the links to
-other libraries without it. It passes its options on to `bun install`, as in
-`bun run setup --frozen-lockfile`.
+In a fresh clone or Git worktree, set the library up with
+`.meta/bin/dev libs setup <its folder>` instead of `bun install`, as in
+`.meta/bin/dev libs setup cli/.claude/worktrees/agent` from the folder that
+holds the libraries. It links `.links/mrzli-jslib` in the library to that
+folder, and then runs `bun install`, which cannot resolve the links to other
+libraries without it. `--frozen-lockfile` passes the same option on to
+`bun install`.
 
 ## Rules
 
 - Read `docs/conventions/shared/` and `docs/conventions/library.md` before
   changing code, tests or docs.
-- This file, `scripts/setup.ts` and `docs/conventions/shared/` are copied
-  from the meta repository and are not edited here. This library's own rules
-  go in `docs/conventions/library.md`. A library rule may override a shared
-  one, with the reason stated.
+- This file and `docs/conventions/shared/` are copied from the meta
+  repository and are not edited here. This library's own rules go in
+  `docs/conventions/library.md`. A library rule may override a shared one,
+  with the reason stated.
 - `src/index.ts` is the public API. A change to its exports updates the
   README in the same change.
-- The library is self-contained. Nothing in it depends on the meta repository.
-  It uses another `@mrzli-jslib/*` library only as a dependency, linked as
+- The library is self-contained. Nothing in it depends on the meta repository,
+  except its setup, which is the one thing it relies on the meta repository
+  for: the link to the folder that holds the libraries belongs to that
+  folder's layout, not to the library. It uses another `@mrzli-jslib/*`
+  library only as a dependency, linked as
   `"@mrzli-jslib/<name>": "link:.links/mrzli-jslib/<name>"`.
 - Bun is the package manager and runner, unless
   `docs/conventions/library.md` names an exception.
