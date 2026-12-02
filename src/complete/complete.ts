@@ -116,7 +116,7 @@ export async function completeWords(
   }
   const level = state.current;
   const context = suggestionContext(level, state.outer);
-  if (state.pending) {
+  if (state.pending !== undefined) {
     return await valueCompletion(state.pending.option.value, typed, '', context);
   }
   // A lone - is a plain word, but under the cursor it starts an option. Only
@@ -159,7 +159,7 @@ async function optionCompletion(
     const found = findOption(level.command, name);
     return found.kind === 'option' &&
       !level.options.has(found.key) &&
-      found.option.value &&
+      found.option.value !== undefined &&
       found.option.value.kind !== 'path'
       ? await valueCompletion(found.option.value, inline, `${name}=`, context)
       : NOTHING;
@@ -185,7 +185,7 @@ async function argumentCompletion(
   const declared = level.command.arguments;
   if (declared.kind === 'subcommands') {
     return matching(
-      declared.commands.filter((command) => !command.hidden).map((command) => command.name),
+      declared.commands.filter((command) => command.hidden !== true).map((command) => command.name),
       typed,
     );
   }
@@ -193,11 +193,11 @@ async function argumentCompletion(
     return NOTHING;
   }
   const positional = nextPositional(declared.positionals, level.positionals.length);
-  if (!positional) {
+  if (positional === undefined) {
     return NOTHING;
   }
   const completion = await valueCompletion(positional.value, typed, '', context);
-  return positional.repeating
+  return positional.repeating === true
     ? withoutGiven(
         completion,
         positional.value,
@@ -251,7 +251,7 @@ async function valueCompletion(
       return prefix === '' ? FILES : NOTHING;
     }
     case 'text': {
-      return kind.suggestions
+      return kind.suggestions !== undefined
         ? withPrefix(matching(await kind.suggestions(context), typed), prefix)
         : NOTHING;
     }

@@ -39,12 +39,12 @@ export function readValue(kind: ValueKind, text: string, subject: string): ReadV
           };
     }
     case 'list': {
-      const items = [...new Set(text.split(',').filter(Boolean))];
+      const items = [...new Set(text.split(',').filter((item) => item !== ''))];
       const unknown = items.filter((item) => !kind.choices.includes(item));
-      if (!items.length) {
+      if (items.length === 0) {
         return { kind: 'problem', problem: plain(`${subject} needs a value.`) };
       }
-      return unknown.length
+      return unknown.length > 0
         ? {
             kind: 'problem',
             problem: { kind: 'choices', subject, values: unknown, choices: kind.choices },
@@ -52,12 +52,12 @@ export function readValue(kind: ValueKind, text: string, subject: string): ReadV
         : { kind: 'value', value: items };
     }
     case 'numbers': {
-      const items = text.split(',').filter(Boolean);
+      const items = text.split(',').filter((item) => item !== '');
       const bad = items.filter((item) => !DECIMAL.test(item));
-      if (!items.length) {
+      if (items.length === 0) {
         return { kind: 'problem', problem: plain(`${subject} needs a value.`) };
       }
-      return bad.length
+      return bad.length > 0
         ? {
             kind: 'problem',
             problem: plain(`Invalid ${subject}: ${bad.join(', ')}; it takes numbers.`),

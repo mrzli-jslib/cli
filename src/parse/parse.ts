@@ -91,7 +91,7 @@ export function parseWords<TCommand extends Command>(
     return { outcome: 'help', text: helpText(asked, parents, width) };
   }
   const problem = finalProblem(state);
-  if (problem) {
+  if (problem !== undefined) {
     const { command: failed, prefix: parents } = problem.level;
     return {
       outcome: 'error',
@@ -163,10 +163,10 @@ function errorOf(
 // missing, from the outermost level in. A missing subcommand is not one,
 // since the command's help takes its place.
 function finalProblem(state: ScanState): Problem | undefined {
-  if (state.problem) {
+  if (state.problem !== undefined) {
     return state.problem;
   }
-  if (state.pending) {
+  if (state.pending !== undefined) {
     return {
       message: plain(`${optionName(state.pending.option)} needs a value.`),
       level: state.current,
@@ -174,7 +174,7 @@ function finalProblem(state: ScanState): Problem | undefined {
   }
   for (const level of levelsOf(state)) {
     const message = missing(level);
-    if (message) {
+    if (message !== undefined) {
       return { message: plain(message), level };
     }
   }
@@ -189,7 +189,7 @@ function missing(level: Level): string | undefined {
     ([key, declaredOption]) =>
       declaredOption.value !== undefined && declaredOption.required && !level.options.has(key),
   );
-  if (option) {
+  if (option !== undefined) {
     return `Missing option: ${optionName(option[1])}`;
   }
   if (declared.kind === 'subcommands') {
@@ -198,10 +198,10 @@ function missing(level: Level): string | undefined {
   const positional = declared.positionals
     .slice(level.positionals.length)
     .find((candidate) => candidate.required);
-  if (positional) {
+  if (positional !== undefined) {
     return `No ${positional.name} given.`;
   }
-  return declared.rest?.required && level.rest.length === 0
+  return declared.rest?.required === true && level.rest.length === 0
     ? `No ${declared.rest.placeholder} given.`
     : undefined;
 }
@@ -218,5 +218,7 @@ function levelValues(levels: readonly Level[]): Readonly<Record<string, unknown>
     return { options, subcommand: { name: subcommand.command.name, ...levelValues(inner) } };
   }
   const byName = positionalValues(declared.positionals, positionals);
-  return declared.rest ? { options, positionals: byName, rest } : { options, positionals: byName };
+  return declared.rest === undefined
+    ? { options, positionals: byName }
+    : { options, positionals: byName, rest };
 }

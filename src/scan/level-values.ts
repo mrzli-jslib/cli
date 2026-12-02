@@ -28,7 +28,7 @@ export function positionalValues(
   return Object.fromEntries(
     declared.map((positional, index) => [
       positional.name,
-      positional.repeating ? repeatingValues(given, index) : given[index],
+      positional.repeating === true ? repeatingValues(given, index) : given[index],
     ]),
   );
 }

@@ -49,7 +49,9 @@ export function findOption(command: Command, word: string): FoundOption {
     ([, option]) =>
       word === `--${option.long}` || (option.short !== undefined && word === `-${option.short}`),
   );
-  return found ? { kind: 'option', key: found[0], option: found[1] } : { kind: 'unknown' };
+  return found === undefined
+    ? { kind: 'unknown' }
+    : { kind: 'option', key: found[0], option: found[1] };
 }
 
 // An option word split at its first =, as in --kind=code.
@@ -80,7 +82,7 @@ export function passesOnNext(level: Level): boolean {
   return (
     declared.kind === 'positionals' &&
     declared.rest !== undefined &&
-    (level.dashed || !nextPositional(declared.positionals, level.positionals.length))
+    (level.dashed || nextPositional(declared.positionals, level.positionals.length) === undefined)
   );
 }
 
@@ -108,7 +110,7 @@ function restIsDue(level: Level): boolean {
     declared.kind === 'positionals' &&
     declared.rest !== undefined &&
     declared.positionals.length > 0 &&
-    !nextPositional(declared.positionals, level.positionals.length)
+    nextPositional(declared.positionals, level.positionals.length) === undefined
   );
 }
 
@@ -127,7 +129,7 @@ function scanWord(state: ScanState, word: string): ScanState {
   if (state.stopped) {
     return state;
   }
-  if (state.pending) {
+  if (state.pending !== undefined) {
     const { key, option } = state.pending;
     return setValue({ ...state, pending: undefined }, key, option, word);
   }
@@ -193,7 +195,7 @@ function scanArgument(state: ScanState, word: string): ScanState {
   const { arguments: declared } = level.command;
   if (declared.kind === 'subcommands') {
     const subcommand = declared.commands.find((command) => command.name === word);
-    if (!subcommand) {
+    if (subcommand === undefined) {
       return { ...withMisplaced(state, `Unknown ${declared.placeholder}: ${word}`), stopped: true };
     }
     return {
@@ -206,7 +208,7 @@ function scanArgument(state: ScanState, word: string): ScanState {
     return { ...state, current: { ...level, rest: [...level.rest, word] } };
   }
   const positional = nextPositional(declared.positionals, level.positionals.length);
-  if (positional) {
+  if (positional !== undefined) {
     const read = readValue(positional.value, word, positional.name);
     return read.kind === 'value'
       ? withPositional(state, read.value)
@@ -240,5 +242,7 @@ function withMisplaced(state: ScanState, message: string): ScanState {
 
 // The problem, unless one was found before.
 function withProblemText(state: ScanState, message: ProblemText): ScanState {
-  return state.problem ? state : { ...state, problem: { message, level: state.current } };
+  return state.problem === undefined
+    ? { ...state, problem: { message, level: state.current } }
+    : state;
 }

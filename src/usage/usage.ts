@@ -122,7 +122,9 @@ export function helpText(command: Command, prefix: readonly string[], width: num
           section(
             width,
             declared.heading,
-            declared.commands.filter((sub) => !sub.hidden).map((sub) => [sub.name, sub.summary]),
+            declared.commands
+              .filter((sub) => sub.hidden !== true)
+              .map((sub) => [sub.name, sub.summary]),
           ),
         ]
       : [
@@ -131,7 +133,7 @@ export function helpText(command: Command, prefix: readonly string[], width: num
               positionalForm(positional),
               positional.description,
             ]),
-            ...(declared.rest
+            ...(declared.rest !== undefined
               ? [
                   [
                     restForm(declared.rest, repeatsLast(declared.positionals)),
@@ -151,17 +153,18 @@ export function helpText(command: Command, prefix: readonly string[], width: num
   );
   const head = [usageText(command, prefix, width), wrapText(command.description, width)];
   const name = [...prefix, command.name].join(' ');
-  const examples = command.examples?.length
-    ? ['Examples:', ...command.examples.map((example) => `  ${name} ${example}`)].join('\n')
-    : '';
+  const examples =
+    command.examples !== undefined && command.examples.length > 0
+      ? ['Examples:', ...command.examples.map((example) => `  ${name} ${example}`)].join('\n')
+      : '';
   return [
-    head.filter(Boolean).join('\n'),
+    head.filter((text) => text !== '').join('\n'),
     ...listed,
     options,
     examples,
     wrapText(command.epilogue ?? '', width),
   ]
-    .filter(Boolean)
+    .filter((text) => text !== '')
     .join('\n\n');
 }
 
@@ -177,7 +180,9 @@ function synopsisParts(command: Command): readonly string[] {
   return [
     ...options,
     ...declared.positionals.map(positionalForm),
-    ...(declared.rest ? [restForm(declared.rest, repeatsLast(declared.positionals))] : []),
+    ...(declared.rest === undefined
+      ? []
+      : [restForm(declared.rest, repeatsLast(declared.positionals))]),
   ];
 }
 
@@ -200,7 +205,7 @@ function optionForm(option: Option, withShort: boolean): string {
 // A positional argument as the usage shows it: <branch> or [<target>], or for
 // a repeating one, <unit>... or [<unit>...].
 function positionalForm(positional: Positional): string {
-  const form = positional.repeating ? `<${positional.name}>...` : `<${positional.name}>`;
+  const form = positional.repeating === true ? `<${positional.name}>...` : `<${positional.name}>`;
   return positional.required ? form : `[${form}]`;
 }
 
@@ -211,7 +216,7 @@ function positionalForm(positional: Positional): string {
 function restForm(rest: Rest, afterRepeating: boolean): string {
   const form = `<${rest.placeholder}>...`;
   const marked = afterRepeating ? `-- ${form}` : form;
-  return rest.required ? marked : `[${marked}]`;
+  return rest.required === true ? marked : `[${marked}]`;
 }
 
 // Where the passed-on words start, by the positional arguments before them.
@@ -230,7 +235,7 @@ function section(
   heading: string,
   entries: ReadonlyArray<readonly [string, string]>,
 ): string {
-  if (!entries.length) {
+  if (entries.length === 0) {
     return '';
   }
   const column = Math.max(
