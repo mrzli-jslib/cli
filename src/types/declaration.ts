@@ -43,7 +43,7 @@ export type SuggestionSource = (
  * };
  */
 export interface SuggestionContext {
-  /** The command's name, such as `deploy`. */
+  /** The command's name, such as `deploy`, or the program's, such as `bin/dev`. */
   readonly name: string;
   /**
    * The values of its options given so far, by their names in the values. A

@@ -522,7 +522,7 @@ describe('complete', () => {
         });
       });
 
-      describe('after a problem', () => {
+      describe('after a word out of place', () => {
         const EXAMPLES: readonly Example[] = [
           {
             description: 'offers nothing after an unknown option',
@@ -542,6 +542,27 @@ describe('complete', () => {
           {
             description: 'offers nothing after an option given twice',
             input: ['verify', '--full', '--full', ''],
+            expected: [],
+          },
+          {
+            description: 'offers nothing after an argument too many',
+            input: ['build', 'trading-cli', 'support-io', ''],
+            expected: [],
+          },
+          {
+            description: 'offers nothing after a value given to a flag',
+            input: ['verify', '--full=x', '-'],
+            expected: [],
+          },
+          {
+            description: 'offers nothing after a value given to the help option',
+            input: ['verify', '--help=x', '-'],
+            expected: [],
+          },
+          {
+            description:
+              'offers nothing after an unknown option that follows a value that cannot be read',
+            input: ['verify', '--kind=docs', '--bogus', ''],
             expected: [],
           },
         ];
@@ -686,7 +707,7 @@ describe('complete', () => {
         for (const { description, input, expected } of CONTEXT_EXAMPLES) {
           it(description, async () => {
             const actual = await receivedContexts(input);
-            expect(actual).toEqual([expected]);
+            expect(actual).toStrictEqual([expected]);
           });
         }
 

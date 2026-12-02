@@ -931,6 +931,12 @@ describe('parse', () => {
           );
         });
 
+        it('gives the help after an option given again without its value, also when its first value cannot be read', () => {
+          const valid = helpOf(parseIn(verify, ['--kind=code', '--kind', '-h']));
+          const unreadable = helpOf(parseIn(verify, ['--kind=docs', '--kind', '-h']));
+          expect(unreadable).toBe(valid);
+        });
+
         it('leaves a help option among the passed-on words to the program', () => {
           const plain = subcommandOf(parseIn(run, ['cli', 'data', '--help'])).subcommand;
           const dashed = subcommandOf(parseIn(run, ['app', '--', '-h'])).subcommand;
