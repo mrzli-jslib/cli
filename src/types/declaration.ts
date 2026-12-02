@@ -228,7 +228,8 @@ export interface Positional {
   /**
    * Whether it takes its values as separate words, such as `core cli`: one or
    * more, or any number when it is not required. Its value is then an array
-   * of its kind's values, each word read as one. Only the last positional
+   * of its kind's values, each word read as one, without repeats, in the
+   * order first given. Only the last positional
    * argument may repeat. It takes every plain word left, so in a command that
    * passes words on, those begin only after `--`.
    */

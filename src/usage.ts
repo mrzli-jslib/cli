@@ -84,7 +84,7 @@ export function usage(
  * an array of strings, or `width` is not a positive integer.
  * @example
  * help(build, ['bin/dev']);
- * // 'Usage: bin/dev build [--all] [target]\nBuild a target.\n\nArguments: ...'
+ * // 'Usage: bin/dev build [--all] [<target>]\nBuild a target.\n\nArguments: ...'
  */
 export function help(
   command: Command,

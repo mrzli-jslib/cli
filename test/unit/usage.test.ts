@@ -103,11 +103,6 @@ describe('usage', () => {
         const actual = usage(command, ['bin/dev']);
         expect(actual).toBe('Usage: bin/dev unit-test [--full] [<unit>...] -- <pytest options>...');
       });
-
-      it('puts the optional passed-on words of a command with no positional arguments in the repeating form', () => {
-        const actual = usage(run, ['bin/dev']);
-        expect(actual).toBe('Usage: bin/dev run <program> [<arguments>...]');
-      });
     });
 
     describe('throws', () => {

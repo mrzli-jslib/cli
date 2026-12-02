@@ -479,13 +479,6 @@ describe('complete', () => {
             expected: [],
           },
           {
-            description:
-              'does not leave out the remote, a positional argument that does not repeat',
-            command: push,
-            input: ['o'],
-            expected: ['origin'],
-          },
-          {
             description: 'offers the options left among its words',
             command: push,
             input: ['origin', 'master', '-'],

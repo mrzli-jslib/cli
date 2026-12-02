@@ -19,8 +19,8 @@ export function optionValues(
 
 // The positional arguments' values, from those given in order: a repeating
 // last one's is an array of the values from its place on, without those that
-// could not be read and without repeats, in the order first seen; another's is undefined when it was not given or could not
-// be read.
+// could not be read and without repeats, in the order first seen; another's
+// is undefined when it was not given or could not be read.
 export function positionalValues(
   declared: readonly Positional[],
   given: readonly unknown[],
