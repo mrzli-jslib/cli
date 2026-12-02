@@ -26,4 +26,5 @@ export type {
   ValueKindText,
   ValueOption,
 } from './declaration';
+export { ARGUMENTS_KIND_NAMES, VALUE_KIND_NAMES } from './kinds';
 export type { ArgumentsKindName, ValueKindName } from './kinds';

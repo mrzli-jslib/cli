@@ -287,10 +287,20 @@ A declaration:
 The results:
 
 - `Values<TCommand>` is the typed values of a command's words, and `SubcommandValues<TCommand>` those of the subcommand given.
-- `ParseResult<TCommand>` is what `parse` gives: `ParseResultParsed`, `ParseResultHelp` or `ParseResultError`, with the shared `ParseResultBase` and its `outcome`, a `ParseOutcome` (one of `PARSE_OUTCOMES`).
-- `ReadResult<TCommand>` is what `read` gives: a `ParseResult` or a `ReadResultCompletion`, with the shared `ReadResultBase` and its `outcome`, a `ReadOutcome` (one of `READ_OUTCOMES`).
+- `ParseResult<TCommand>` is what `parse` gives: `ParseResultParsed`, `ParseResultHelp` or `ParseResultError`, with the shared `ParseResultBase` and its `outcome`, a `ParseOutcome`.
+- `ReadResult<TCommand>` is what `read` gives: a `ParseResult` or a `ReadResultCompletion`. `ReadResultCompletion` extends `ReadResultBase`, whose `outcome` is a `ReadOutcome`. The results of `parse` extend `ParseResultBase` instead, and their outcomes are among the `ReadOutcome`s.
 - `UsageError` is an error with its exit code.
-- `Completion` is `CompletionFiles` or `CompletionWords`, with the shared `CompletionBase` and its `kind`, a `CompletionKind` (one of `COMPLETION_KINDS`).
+- `Completion` is `CompletionFiles` or `CompletionWords`, with the shared `CompletionBase` and its `kind`, a `CompletionKind`.
+
+### Constant lists
+
+Each closed set of kinds or outcomes is also a constant list of its values, from which its type is derived:
+
+- `VALUE_KIND_NAMES` lists the `ValueKindName`s, such as `'choice'` and `'text'`.
+- `ARGUMENTS_KIND_NAMES` lists the `ArgumentsKindName`s, `'subcommands'` and `'positionals'`.
+- `PARSE_OUTCOMES` lists the `ParseOutcome`s, `'parsed'`, `'help'` and `'error'`.
+- `READ_OUTCOMES` lists the `ReadOutcome`s: those of `parse`, and `'completion'`.
+- `COMPLETION_KINDS` lists the `CompletionKind`s, `'files'` and `'words'`.
 
 ## License
 

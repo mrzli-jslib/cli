@@ -6,6 +6,7 @@ export type {
   CompletionKind,
   CompletionWords,
 } from './complete';
+export { ARGUMENTS_KIND_NAMES, VALUE_KIND_NAMES } from './declaration';
 export type {
   Arguments,
   ArgumentsBase,
