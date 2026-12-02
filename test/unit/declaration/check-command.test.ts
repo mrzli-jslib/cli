@@ -1,6 +1,3 @@
-// Each test that checks whether a call throws wraps it in a local `call`, even when it captures nothing.
-// oxlint-disable unicorn/consistent-function-scoping
-
 import { describe, expect, it } from 'vitest';
 
 import { checkCommand } from '../../../src/declaration/check-command';

@@ -3,7 +3,8 @@ Copied from the mrzli-jslib meta repository by `.meta/bin/dev libs sync`. Edit i
 # Code style
 
 These rules apply to the TypeScript code of every `@mrzli-jslib/*` library.
-Oxlint and oxfmt enforce some of them. The rest are review checks.
+The compiler, Oxlint and oxfmt enforce some of them, as each section says. The
+rest are review checks.
 
 A unit is any code with its own interface, such as a module, a class or a
 function. The rules are defaults for code that is maintained. A library's
@@ -62,6 +63,7 @@ with these rules, unless the code departs from them for a clear reason.
   new one. Mutate in place only for a clear reason, such as measured
   performance, and say why in a comment. A mutable local value that leaves its
   function only once it is finished is fine.
+- A function does not assign to its parameters or to their properties.
 - Give data with a different role its own type, even when its fields match
   another type's. Values that may be left unset, such as options, are a
   different type from the complete input that a unit takes.
@@ -80,18 +82,25 @@ with these rules, unless the code departs from them for a clear reason.
   literal does not show, or that must stay in step with another place. `0`
   and `1` often need no name.
 
+Oxlint enforces `null` with `unicorn/no-null` and the parameters with
+`no-param-reassign`.
+
 ## Types
 
 - Give explicit types at a module's edges: the parameters and return types of
   exported functions, and exported constants whose type the value does not
   make clear.
+- Give every function in `src/` an explicit return type, also an internal
+  one. A lambda whose type comes from where it is passed or assigned, such as
+  a callback, may leave it out.
 - Use `readonly` fields, and readonly arrays and tuples (`readonly T[]`,
   `ReadonlyArray<T>`, `ReadonlyMap<K, V>`, `ReadonlySet<T>`, `Readonly<T>`),
   for data that the code only reads and at functions' edges. Use `as const`
   for fixed values. Use mutable types only where the code changes the data,
   such as a local builder.
-- Prefer an interface where an interface or a type alias would do. Use a
-  type with an intersection where an interface would need inheritance.
+- Prefer an interface. An interface extends another interface when it builds
+  on it. Use a type alias only for a union, a mapped or conditional type, and
+  what an interface cannot express.
 - Use no enums. A closed set is a constant list of its values, named in plural
   `SCREAMING_SNAKE_CASE`, with its union type derived right below it:
 
@@ -101,17 +110,58 @@ with these rules, unless the code departs from them for a clear reason.
   ```
 
 - A discriminated union has a base interface named `<UnionName>Base`, with a
-  discriminating field, usually `kind` or `type`. Each member interface is
-  named `<UnionName><PascalCaseValue>`. The union's alias comes after the base
-  and its members.
+  discriminating field, usually `kind` or `type`. The values of that field are
+  a closed set as above, so the field's type is derived from a constant list,
+  never written as a union of literals. Each member interface extends the
+  base and is named `<UnionName><PascalCaseValue>`. The union's alias comes
+  after the base and its members:
+
+  ```ts
+  export const SHAPE_KINDS = ['circle', 'square'] as const;
+  export type ShapeKind = (typeof SHAPE_KINDS)[number];
+
+  export interface ShapeBase {
+    readonly kind: ShapeKind;
+  }
+
+  export interface ShapeCircle extends ShapeBase {
+    readonly kind: 'circle';
+    readonly radius: number;
+  }
+
+  export interface ShapeSquare extends ShapeBase {
+    readonly kind: 'square';
+    readonly side: number;
+  }
+
+  export type Shape = ShapeCircle | ShapeSquare;
+  ```
+
 - Import what is used only as a type with `import type`, or with `type` on
-  the imported name.
+  the imported name, and export a type with `export type`.
+
+The compiler enforces three of these rules: `erasableSyntaxOnly` rejects
+enums, `verbatimModuleSyntax` requires `import type` and `export type` for a
+type, and `isolatedDeclarations` requires explicit types on what a module
+exports. Oxlint enforces interfaces over type aliases for object types with
+`typescript/consistent-type-definitions`, the return types in `src/` with
+`typescript/explicit-function-return-type`, and type-only exports, also
+through `export *`, with `typescript/consistent-type-exports`.
 
 ## Names, files and order
 
 - The value a function works on comes first, then what configures it. A
   range is `min, max`, and both bounds are inclusive. A name that echoes a
   platform function, such as `round`, keeps its meaning and only adds to it.
+- Name a function so that it reads well where it is called, and never so
+  that it misleads. A function that acts or has an effect, such as checking,
+  asserting, throwing, writing or running other code, gets a verb, as in
+  `checkCommand`. A function that returns a `boolean` reads as a question, as
+  in `isOptionWord` or `hasOptions`. A pure function may take a verb or a
+  noun, whichever reads best at the call site, as in `clamp(value, min, max)`
+  or `help(command)`. A name established for its kind of function stays, such
+  as `invariant`. A function that returns a new value is not named `set…`, and
+  one that returns a message is not named as if it answered yes or no.
 - Use no one-letter names, also for loop indexes, lambda parameters and type
   parameters. Name a type parameter `T` followed by what it holds, such as
   `TItem`. Type parameters that are only positions, such as the steps of a
@@ -133,7 +183,8 @@ with these rules, unless the code departs from them for a clear reason.
 ## Folders and imports
 
 - Each folder under `src/` is a unit, and its `index.ts` is the unit's
-  interface. The `index.ts` exports what code outside the folder may use.
+  interface. The `index.ts` exports only what code outside the folder uses,
+  so that the rest stays internal to the folder.
 - Code outside a folder imports the folder, which resolves to its
   `index.ts`, such as `'../scan'`. It never imports a file inside the folder,
   such as `'../scan/scan'`.
@@ -141,10 +192,10 @@ with these rules, unless the code departs from them for a clear reason.
   files of the folders above it directly, such as `'./values'` or
   `'../check'`. It never imports the `index.ts` of its own folder or of a
   folder above it, such as `'.'`, `'./index'` or `'..'`.
-- `src/index.ts` names exactly the library's public API, with
-  `export { … } from` for values and `export type { … } from` for types. It
-  has no `export *`, so that an export that only other files of the library
-  use stays internal.
+- Every `index.ts` names each export, with `export { … } from` for values and
+  `export type { … } from` for types. It has no `export *`, so that an export
+  that only the folder's own files use stays internal.
+- `src/index.ts` names exactly the library's public API.
 - Imports form no cycle. A cycle through an `index.ts` can break loading,
   when a module reads a constant of a module that has not run yet.
 - A test may import the file it tests directly.
@@ -152,14 +203,14 @@ with these rules, unless the code departs from them for a clear reason.
 
 Oxlint enforces these rules with `no-restricted-imports` for the import
 paths, `import/no-cycle` for cycles, and `oxc/no-barrel-file` for
-`export *` in `src/index.ts`. That rule's message speaks of loading speed,
+`export *` in every `index.ts`. That rule's message speaks of loading speed,
 while the reason here is to keep internal exports internal. The compiler
 requires a type to be exported as a type. These parts are review checks:
 
 - That `src/index.ts` names exactly the public API, and that a folder's
   `index.ts` exports only what code outside the folder uses.
-- That `src/index.ts` exports types with `export type { … } from`, not with
-  an inline `type`.
+- That an `index.ts` exports types with `export type { … } from`, not with an
+  inline `type`.
 - The imports in `test/`, where Oxlint checks no folder rule.
 - A path that leaves a folder and comes back into it, such as `'../scan'`
   inside `scan/`. Oxlint reports it only when the path forms a cycle.
@@ -168,9 +219,25 @@ requires a type to be exported as a type. These parts are review checks:
 
 ## Control flow and functions
 
+- A condition is a real `boolean`. Compare explicitly, as in `name !== ''`,
+  `items.length > 0`, `value !== undefined` or `flag === true` for an
+  optional `boolean`, never by truthiness, as in `if (name)`,
+  `if (items.length)` or `.filter(Boolean)`.
 - Use braces for every branch and loop, and a block for every `switch` case.
+- A `switch` over a union handles every member, as with
+  `default: return ensureNever(value)` after the cases. A `switch` over
+  another type, such as a `string`, has a `default` case.
+- In `src/`, write a named function as a `function` declaration. Use an arrow
+  function only for a lambda, such as a callback.
 - Give a lambda that returns `void` or `Promise<void>` a block body. Do the
   same where a return value is ignored on purpose.
+
+Oxlint enforces the conditions with `typescript/strict-boolean-expressions`,
+which allows only `boolean` values, though not `.filter(Boolean)`, which is a
+review check. It enforces the braces with `curly` and
+`unicorn/switch-case-braces`, the `switch` with
+`typescript/switch-exhaustiveness-check`, and the declarations with
+`func-style`.
 
 ## Comments
 

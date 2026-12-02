@@ -51,9 +51,13 @@ export interface LinkEffects {
   readonly replaceLink: (path: string, target: string) => Promise<void>;
 }
 
+// The kinds of what findOwnerFolder gives.
+const OWNER_FOLDER_KINDS = ['found', 'problem'] as const;
+type OwnerFolderKind = (typeof OWNER_FOLDER_KINDS)[number];
+
 // The owner folder that findOwnerFolder found, or why it found none.
 interface OwnerFolderBase {
-  readonly kind: 'found' | 'problem';
+  readonly kind: OwnerFolderKind;
 }
 
 interface OwnerFolderFound extends OwnerFolderBase {
@@ -68,10 +72,14 @@ interface OwnerFolderProblem extends OwnerFolderBase {
 
 export type OwnerFolder = OwnerFolderFound | OwnerFolderProblem;
 
+// The kinds of what linkOwnerFolder did.
+const LINK_OUTCOME_KINDS = ['linked', 'kept', 'problem'] as const;
+type LinkOutcomeKind = (typeof LINK_OUTCOME_KINDS)[number];
+
 // What linkOwnerFolder did: it made the link, kept a link that was right, or
 // changed nothing because of a problem.
 interface LinkOutcomeBase {
-  readonly kind: 'linked' | 'kept' | 'problem';
+  readonly kind: LinkOutcomeKind;
 }
 
 interface LinkOutcomeLinked extends LinkOutcomeBase {
@@ -89,7 +97,7 @@ interface LinkOutcomeProblem extends LinkOutcomeBase {
 
 export type LinkOutcome = LinkOutcomeLinked | LinkOutcomeKept | LinkOutcomeProblem;
 
-if (import.meta.main) {
+if (import.meta.main === true) {
   // This script is in scripts/, so the library's folder is its parent. The ban
   // on reading process.argv is for library code, and this is the entry point.
   // oxlint-disable-next-line no-restricted-properties

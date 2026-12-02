@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["eslint", "typescript", "oxc", "unicorn", "import", "promise", "vitest"],
+  "plugins": ["eslint", "typescript", "oxc", "unicorn", "import", "promise", "vitest", "jsdoc"],
   "options": {
     "typeAware": true,
     "reportUnusedDisableDirectives": "error"
@@ -77,13 +77,48 @@
       }
     ],
     "typescript/consistent-type-definitions": ["error", "interface"],
+    "typescript/consistent-type-exports": "error",
+    "typescript/strict-boolean-expressions": [
+      "error",
+      {
+        "allowString": false,
+        "allowNumber": false,
+        "allowNullableObject": false,
+        "allowNullableBoolean": false,
+        "allowNullableString": false,
+        "allowNullableNumber": false,
+        "allowNullableEnum": false,
+        "allowAny": false
+      }
+    ],
+    "typescript/switch-exhaustiveness-check": ["error", { "requireDefaultForNonUnion": true }],
+    "no-param-reassign": ["error", { "props": true }],
     "unicorn/filename-case": ["error", { "case": "kebabCase" }],
     "vitest/valid-title": [
       "warn",
       {
         "allowArguments": true
       }
-    ]
+    ],
+    "jsdoc/check-access": "error",
+    "jsdoc/check-property-names": "error",
+    "jsdoc/check-tag-names": ["error", { "typed": true }],
+    "jsdoc/empty-tags": "error",
+    "jsdoc/implements-on-classes": "error",
+    "jsdoc/no-blank-blocks": "error",
+    "jsdoc/no-defaults": "error",
+    "jsdoc/require-param": "error",
+    "jsdoc/require-param-description": "error",
+    "jsdoc/require-param-name": "error",
+    "jsdoc/require-property": "error",
+    "jsdoc/require-property-description": "error",
+    "jsdoc/require-property-name": "error",
+    "jsdoc/require-returns": "error",
+    "jsdoc/require-returns-description": "error",
+    "jsdoc/require-throws-type": "error",
+    "jsdoc/require-throws-description": "error",
+    "jsdoc/require-yields": "error",
+    "jsdoc/require-yields-description": "error"
   },
   "overrides": [
     {
@@ -93,7 +128,20 @@
       }
     },
     {
-      "files": ["src/index.ts"],
+      "files": ["src/**"],
+      "rules": {
+        "func-style": ["error", "declaration"],
+        "typescript/explicit-function-return-type": [
+          "error",
+          {
+            "allowHigherOrderFunctions": false,
+            "allowDirectConstAssertionInArrowFunctions": false
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/**/index.ts"],
       "rules": {
         "oxc/no-barrel-file": ["error", { "threshold": 0 }]
       }
@@ -101,7 +149,8 @@
     {
       "files": ["test/**"],
       "rules": {
-        "no-restricted-imports": "off"
+        "no-restricted-imports": "off",
+        "unicorn/consistent-function-scoping": "off"
       }
     }
   ]

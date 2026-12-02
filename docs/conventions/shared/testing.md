@@ -10,15 +10,25 @@ Copied from the mrzli-jslib meta repository by `.meta/bin/dev libs sync`. Edit i
   `test/integration/`. Benchmarks need no Vitest project, because Vitest's
   benchmark mode separates them by itself. A library gets a Vitest project
   for another kind only when that kind must run separately, not before.
-- Unit tests are one file per source file, named after it, in the same
-  folders as in `src/`, under `test/unit/`: `src/parse-float.ts` is tested in
-  `test/unit/parse-float.test.ts`, and `src/object/<name>.ts` in
-  `test/unit/object/<name>.test.ts`.
-- Code that exists only as types, such as type helpers, gets type tests with
-  Vitest's `expectTypeOf` in a `.test-d.ts` file at the same place, such as
-  `test/unit/object/set-property-types.test-d.ts`. Every library runs
-  Vitest in its typecheck mode, enabled in `vitest.config.ts`, so `test`
-  checks them along with the other tests.
+- A source file's behavior is tested in exactly one test file, named after
+  it, at the same path under its kind's folder as the source file under
+  `src/`: `src/parse-float.ts` is tested in `test/unit/parse-float.test.ts`,
+  and `src/parsing/scan.ts` in `test/unit/parsing/scan.test.ts`.
+- Type behavior, such as the type that a function narrows to or a type
+  helper's result, is tested with Vitest's `expectTypeOf` in a `.test-d.ts`
+  file at the same place, such as
+  `test/unit/object/set-property-types.test-d.ts`. Every library runs Vitest
+  in its typecheck mode, enabled in `vitest.config.ts`, so `test` checks them
+  along with the other tests.
+- A test file tests only its own source file. A helper's cases are never
+  tested through another file's tests.
+- A helper with cases of its own, such as branches, edge cases or errors, or
+  with more than one caller, gets its own tests in its own test file. A
+  trivial helper, whose cases its caller fully determines, is covered by its
+  caller's tests, which do not target it.
+- A file without behavior, such as an `index.ts` or a file of plain
+  constants, has no test file. A file of types has one only for type
+  behavior, such as the result of a type helper.
 - Code in `src/` gains no code, parameter, optional input or export that
   exists only for tests. Make it testable by passing in what it uses, such as
   a random number source.
@@ -106,7 +116,9 @@ Copied from the mrzli-jslib meta repository by `.meta/bin/dev libs sync`. Edit i
   input groups its tests as `valid` and `invalid`.
 - Write the action as `const actual = fn(...)` and then check `actual`. For
   an error, write `const call = () => { fn(...); };` and then compare the
-  exact message with `expect(call).toThrow(new Error(message))`.
+  exact message with `expect(call).toThrow(new Error(message))`. Oxlint's
+  `unicorn/consistent-function-scoping` is off in `test/`, because such a
+  lambda stays local even when it captures nothing.
 - A test passes in what the code would read from outside, such as a fixed
   value in place of a random one.
 - A test's helpers sit in its file. Helpers that several test files share go
