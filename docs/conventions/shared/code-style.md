@@ -98,9 +98,11 @@ Oxlint enforces `null` with `unicorn/no-null` and the parameters with
   for data that the code only reads and at functions' edges. Use `as const`
   for fixed values. Use mutable types only where the code changes the data,
   such as a local builder.
-- Prefer an interface. An interface extends another interface when it builds
-  on it. Use a type alias only for a union, a mapped or conditional type, and
-  what an interface cannot express.
+- Use an interface for an object shape, and let it extend another interface
+  when it builds on it. The members of a discriminated union always extend
+  their `<UnionName>Base`. Use a type alias for everything else, and prefer it
+  where an interface would be unidiomatic or strange: a union, a function type
+  (such as `SuggestionSource`), a tuple, and a mapped or conditional type.
 - Use no enums. A closed set is a constant list of its values, named in plural
   `SCREAMING_SNAKE_CASE`, with its union type derived right below it:
 
@@ -143,7 +145,7 @@ Oxlint enforces `null` with `unicorn/no-null` and the parameters with
 The compiler enforces three of these rules: `erasableSyntaxOnly` rejects
 enums, `verbatimModuleSyntax` requires `import type` and `export type` for a
 type, and `isolatedDeclarations` requires explicit types on what a module
-exports. Oxlint enforces interfaces over type aliases for object types with
+exports. Oxlint enforces interfaces over type aliases for object shapes with
 `typescript/consistent-type-definitions`, the return types in `src/` with
 `typescript/explicit-function-return-type`, and type-only exports, also
 through `export *`, with `typescript/consistent-type-exports`.
