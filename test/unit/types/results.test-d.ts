@@ -178,7 +178,9 @@ describe('results', () => {
   describe('ReadResult', () => {
     it('is a parse result or the completion text', () => {
       type Actual = ReadResult<typeof build>;
-      expectTypeOf<Actual['outcome']>().toEqualTypeOf<'parsed' | 'help' | 'error' | 'completion'>();
+      expectTypeOf<Actual['outcome']>().toEqualTypeOf<
+        'parsed' | 'help' | 'help-error' | 'error' | 'completion'
+      >();
       expectTypeOf<Extract<Actual, { readonly outcome: 'parsed' }>['values']>().toEqualTypeOf<
         Values<typeof build>
       >();

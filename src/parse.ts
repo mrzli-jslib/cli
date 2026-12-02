@@ -38,8 +38,9 @@ export const USAGE_EXIT_CODE = 2;
  * subcommand's name, after which the words are the subcommand's. A help
  * option, `-h` or `--help`, wherever an option may come, asks for the help of
  * the command or subcommand it is given at, whatever else is wrong.
- * Otherwise, the first problem is reported, followed by the usage of the
- * command or subcommand it is in.
+ * A command that needs a subcommand and is given none, with nothing else
+ * wrong, gives its help as an error of its own. Otherwise, the first problem
+ * is reported, followed by the usage of the command or subcommand it is in.
  *
  * @param command The program's declaration, written `as const` so that the
  * values are typed from it. Its name, such as `bin/dev`, starts the usage.
@@ -47,8 +48,9 @@ export const USAGE_EXIT_CODE = 2;
  * @param width The width, in columns, that the help, the usage and a long
  * list of choices in a problem wrap at, such as the terminal's. The default
  * is 80.
- * @returns The values to run with, the help text, or an error with exit code
- * `USAGE_EXIT_CODE`.
+ * @returns The values to run with, the help text, the help of a command whose
+ * subcommand is missing, to print where an error is printed, with exit code
+ * `USAGE_EXIT_CODE`, or an error with that exit code.
  * @throws {Error} When `command` is not a command declaration, `words` is not
  * an array of strings, or `width` is not a positive integer. The message
  * names the part that does not fit, such as
@@ -81,6 +83,14 @@ export function parseWords<TCommand extends Command>(
     return { outcome: 'help', text: helpText(asked, parents, width) };
   }
   const problem = finalProblem(state);
+  if (problem === 'no-subcommand') {
+    const { command: bare, prefix: parents } = state.current;
+    return {
+      outcome: 'help-error',
+      message: helpText(bare, parents, width),
+      exitCode: USAGE_EXIT_CODE,
+    };
+  }
   if (problem) {
     const { command: failed, prefix: parents } = problem.level;
     return {
@@ -111,7 +121,7 @@ export function parseWords<TCommand extends Command>(
  * integer. The message names the part that does not fit.
  * @example
  * usageError(build, ['bin/dev'], '--all takes no target.');
- * // { message: '--all takes no target.\nUsage: bin/dev build [--all] [target]', exitCode: 2 }
+ * // { message: '--all takes no target.\nUsage: bin/dev build [--all] [<target>]', exitCode: 2 }
  */
 export function usageError(
   command: Command,
@@ -139,8 +149,10 @@ function errorOf(
 }
 
 // The first problem: one the scanner found, or else what the words leave
-// missing, from the outermost level in.
-function finalProblem(state: ScanState): Problem | undefined {
+// missing, from the outermost level in. When all that is missing is the
+// innermost command's subcommand, it is 'no-subcommand', since the help
+// serves better than a problem there.
+function finalProblem(state: ScanState): Problem | 'no-subcommand' | undefined {
   if (state.problem) {
     return state.problem;
   }
@@ -152,6 +164,9 @@ function finalProblem(state: ScanState): Problem | undefined {
   }
   for (const level of levelsOf(state)) {
     const message = missing(level, level === state.current);
+    if (message === NO_SUBCOMMAND) {
+      return 'no-subcommand';
+    }
     if (message) {
       return { message: plain(message), level };
     }
@@ -159,9 +174,12 @@ function finalProblem(state: ScanState): Problem | undefined {
   return undefined;
 }
 
+// What missing() gives when only the subcommand is lacking.
+const NO_SUBCOMMAND = Symbol('no subcommand');
+
 // What the level lacks: a required option, a required positional argument,
 // required passed-on words or, at the innermost level, its subcommand.
-function missing(level: Level, innermost: boolean): string | undefined {
+function missing(level: Level, innermost: boolean): string | typeof NO_SUBCOMMAND | undefined {
   const { options, arguments: declared } = level.command;
   const option = Object.entries(options).find(
     ([key, declaredOption]) =>
@@ -171,7 +189,7 @@ function missing(level: Level, innermost: boolean): string | undefined {
     return `Missing option: ${optionName(option[1])}`;
   }
   if (declared.kind === 'subcommands') {
-    return innermost ? `No ${declared.placeholder} given.` : undefined;
+    return innermost ? NO_SUBCOMMAND : undefined;
   }
   const positional = declared.positionals
     .slice(level.positionals.length)

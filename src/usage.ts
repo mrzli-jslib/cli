@@ -128,7 +128,7 @@ export function helpText(command: Command, prefix: readonly string[], width: num
             ...(declared.rest
               ? [
                   [
-                    restForm(declared.rest),
+                    restForm(declared.rest, repeatsLast(declared.positionals)),
                     `${declared.rest.description} ${restRule(declared.positionals)}`,
                   ] as const,
                 ]
@@ -166,12 +166,12 @@ function synopsisParts(command: Command): readonly string[] {
   });
   const declared = command.arguments;
   if (declared.kind === 'subcommands') {
-    return [...options, `<${declared.placeholder}>`, '[arguments]'];
+    return [...options, `<${declared.placeholder}>`, '[<arguments>...]'];
   }
   return [
     ...options,
     ...declared.positionals.map(positionalForm),
-    ...(declared.rest ? [restForm(declared.rest)] : []),
+    ...(declared.rest ? [restForm(declared.rest, repeatsLast(declared.positionals))] : []),
   ];
 }
 
@@ -191,20 +191,21 @@ function optionForm(option: Option, withShort: boolean): string {
     : `${name} ${value}`;
 }
 
-// A positional argument as the usage shows it: <branch> or [target], or for a
-// repeating one, <unit>... or [<unit>...].
+// A positional argument as the usage shows it: <branch> or [<target>], or for
+// a repeating one, <unit>... or [<unit>...].
 function positionalForm(positional: Positional): string {
-  if (positional.repeating) {
-    const form = `<${positional.name}>...`;
-    return positional.required ? form : `[${form}]`;
-  }
-  return positional.required ? `<${positional.name}>` : `[${positional.name}]`;
+  const form = positional.repeating ? `<${positional.name}>...` : `<${positional.name}>`;
+  return positional.required ? form : `[${form}]`;
 }
 
-// The passed-on words as the usage shows them: [arguments], or <command>...
-// when they are required.
-function restForm(rest: Rest): string {
-  return rest.required ? `<${rest.placeholder}>...` : `[${rest.placeholder}]`;
+// The passed-on words as the usage shows them, in the form of a repeating
+// positional argument: [<arguments>...], or <command>... when they are
+// required. After a repeating positional argument they need --, which the
+// form shows: [-- <arguments>...] or -- <command>...
+function restForm(rest: Rest, afterRepeating: boolean): string {
+  const form = `<${rest.placeholder}>...`;
+  const marked = afterRepeating ? `-- ${form}` : form;
+  return rest.required ? marked : `[${marked}]`;
 }
 
 // Where the passed-on words start, by the positional arguments before them.

@@ -83,7 +83,8 @@ switch (result.outcome) {
     process.stdout.write(`${result.text}\n`);
     break;
   }
-  case 'error': {
+  case 'error':
+  case 'help-error': {
     process.stderr.write(`${result.message}\n`);
     process.exitCode = result.exitCode;
     break;
@@ -118,7 +119,7 @@ A `Command` has a `name`, a one-line `summary` for its parent's list, a `descrip
 - `{ kind: 'subcommands', placeholder, heading, commands }`: the first argument names a subcommand, and the words after it are that subcommand's.
 - `{ kind: 'positionals', positionals, rest? }`: positional arguments in order, the optional ones last, and with `rest`, the words that the command passes on to a program. `rest` has a `placeholder` for the usage, a `description` and optionally `required`: when it is `true`, at least one word must be passed on.
 
-The last positional argument may repeat, with `repeating: true`. It then takes its values as separate words, one or more, or any number when it is not required, such as `core cli` in `test core cli`. Its value is an array of its kind's values, empty when none is given, and each word is read and completed as one value. Separate words let the shell expand a glob into them. An option takes several values in one word instead, with a `list` or `numbers` value.
+The last positional argument may repeat, with `repeating: true`. It then takes its values as separate words, one or more, or any number when it is not required, such as `core cli` in `test core cli`. Its value is an array of its kind's values, in the order first given and without repeats, empty when none is given, and each word is read and completed as one value. Separate words let the shell expand a glob into them. An option takes several values in one word instead, with a `list` or `numbers` value.
 
 A value has one of these kinds:
 
@@ -177,12 +178,13 @@ A value that cannot be read, such as `x` for a number, is left out, as if it wer
 ## How the words are read
 
 - A command's options may come before, between and after its positional arguments, in any order, as in git, npm and cargo. A word that starts with `-` is an option word, except `-` alone, which is a plain word.
-- A repeating positional argument takes every plain word left, each as one of its values.
+- A repeating positional argument takes every plain word left, each as one of its values. A value given again is dropped, as in a comma list, so `test core cli core` gives `core` and `cli`.
 - `--` ends the options. After it, in a command with positional arguments and no passed-on words, every word is a positional argument, also one that starts with `-`.
-- In a command with passed-on words, `--` ends the command's own words too: every word after it is passed on, also one that starts with `-` or is `--`. The positional arguments not given before it stay unset, or are missing if required. For `test [target] [pytest options]`, `test -- -x` gives no target and passes on `-x`. In such a command a positional value that starts with `-`, such as a negative number, cannot be given; a path can be written as `./-draft.py`.
+- In a command with passed-on words, `--` ends the command's own words too: every word after it is passed on, also one that starts with `-` or is `--`. The positional arguments not given before it stay unset, or are missing if required. For `test [<target>] [-- <pytest options>...]`, `test -- -x` gives no target and passes on `-x`. In such a command a positional value that starts with `-`, such as a negative number, cannot be given; a path can be written as `./-draft.py`.
 - The passed-on words begin at the first word after the positional arguments are all given, also one that starts with `-`, or after `--`. A positional value that cannot be read, such as `x` for a number, still takes its place, so they begin after it. When the last positional argument repeats, they begin only after `--`, as in `test core cli -- -x`. A command without positional arguments passes on from its first plain word, or after `--`. A `--` where the passed-on words begin only marks their start. From there no word is read, so the passed-on words may hold `--` and the command's own option names.
 - An option belongs to the command it is given at. A parent's options come before its subcommand's name. After the name, the words are the subcommand's, so a parent's option there is unknown to the subcommand.
 - A help option, `-h` or `--help`, wherever an option may come, asks for the help of the command or subcommand it is given at, whatever else is wrong.
+- A command whose arguments are subcommands, given without one, with nothing else wrong, shows its full help in place of an error, as git and cargo do: `read` gives it as a `help-error` result, to print where errors are printed, with exit code 2, since nothing ran. A required option of that command that is missing is reported first, as any other problem is.
 - Otherwise, the first problem is reported, followed by the usage of the command or subcommand it is in, with exit code 2.
 
 ## Completion
@@ -191,7 +193,7 @@ The completion follows Archon's contract. A shell's completion function runs the
 
 Completion offers:
 
-- on an empty word, the subcommands, leaving out hidden ones, or the values of the next positional argument, for each word of a repeating one,
+- on an empty word, the subcommands, leaving out hidden ones, or the values of the next positional argument, for each word of a repeating one, leaving out the values it already has,
 - once the word starts with `-`, until `--` or the passed-on words, the options in their long form with `--help`, leaving out those already given; an option with a value is offered as `--name=`, except a path option,
 - after an option with a value, or after `--name=`, that option's values,
 - nothing after a word out of place, such as an unknown option or an option given twice, and nothing for the words that a command passes on, nor after the `--` that begins them.
@@ -215,6 +217,7 @@ A problem with the words is not an exception. `parse` and `read` return it as an
 - `{ outcome: 'parsed', values }`: run with the typed values.
 - `{ outcome: 'help', text }`: print the help and end with exit code 0.
 - `{ outcome: 'error', message, exitCode }`: print the error and end with the exit code.
+- `{ outcome: 'help-error', message, exitCode }`: a command that needs a subcommand was given none, and nothing else is wrong. The `message` is that command's whole help, to print where errors are printed, ending with the exit code, 2. It is a result of its own, so that a program can tell it from the help that was asked for, which is `'help'`, and from a problem with the words, and so add to the text, such as an epilogue that lists the program's apps, as it does for `'help'`. A program that prints the `message` of an `'error'` handles it in the same branch, as the example above does.
 - `{ outcome: 'completion', text }`: print the text, when the first word is `__complete`.
 
 `width` is where the help, the usage and a long list of choices in an error wrap, such as the terminal's width.
@@ -258,8 +261,10 @@ completionOutput({ kind: 'words', words: ['app', 'cli'] });
 
 ```ts
 usage(build, ['bin/dev']);
-// 'Usage: bin/dev build [--release] [target]'
+// 'Usage: bin/dev build [--release] [<target>]'
 ```
+
+The usage writes every part in one style, as git does: `<name>` for a required value, `[<name>]` for an optional one, `<name>...` for a repeating one and `[<name>...]` when it is optional, and an option as `[--kind <kind>]`, or `--contact <contact>` when it is required. The words that a command passes on are written as a repeating value. After a repeating last positional argument they need `--`, as cargo shows it, so they are `[-- <arguments>...]`, or `-- <arguments>...` when they are required.
 
 ### `usageError` and `USAGE_EXIT_CODE`
 
@@ -267,7 +272,7 @@ usage(build, ['bin/dev']);
 
 ```ts
 usageError(build, ['bin/dev'], 'No target is built in release.');
-// { message: 'No target is built in release.\nUsage: bin/dev build [--release] [target]', exitCode: 2 }
+// { message: 'No target is built in release.\nUsage: bin/dev build [--release] [<target>]', exitCode: 2 }
 ```
 
 ### Types
@@ -284,7 +289,7 @@ A declaration:
 The results:
 
 - `Values<TCommand>` is the typed values of a command's words, and `SubcommandValues<TCommand>` those of the subcommand given.
-- `ParseResult<TCommand>` is what `parse` gives: `ParseResultParsed`, `ParseResultHelp` or `ParseResultError`, with the shared `ParseResultBase` and its `outcome`.
+- `ParseResult<TCommand>` is what `parse` gives: `ParseResultParsed`, `ParseResultHelp`, `ParseResultHelpError` or `ParseResultError`, with the shared `ParseResultBase` and its `outcome`.
 - `ReadResult<TCommand>` is what `read` gives: a `ParseResult` or a `ReadResultCompletion`.
 - `UsageError` is an error with its exit code.
 - `Completion` is `CompletionFiles` or `CompletionWords`, with the shared `CompletionBase` and its `kind`.

@@ -118,7 +118,10 @@ export type Values<TCommand extends Command> = {
  * const error: UsageError = { message: 'Unknown option: --x\nUsage: bin/dev', exitCode: 2 };
  */
 export interface UsageError {
-  /** The problem, then the command's usage, on lines of their own. */
+  /**
+   * The problem, then the command's usage, on lines of their own; for a
+   * `'help-error'`, the whole help.
+   */
   readonly message: string;
   readonly exitCode: number;
 }
@@ -126,7 +129,7 @@ export interface UsageError {
 /** The field that every result of `parse` has. */
 export interface ParseResultBase {
   /** Which result it is. */
-  readonly outcome: 'parsed' | 'help' | 'error';
+  readonly outcome: 'parsed' | 'help' | 'help-error' | 'error';
 }
 
 /**
@@ -168,10 +171,32 @@ export interface ParseResultError extends ParseResultBase, UsageError {
   readonly outcome: 'error';
 }
 
-/** What reading a command's words gives: its values, the help, or an error. */
+/**
+ * The words name no subcommand of a command that needs one, and nothing else
+ * is wrong: the help of that command, to print where an error is printed,
+ * with the exit code to end with. It is a result of its own, not an error
+ * whose text happens to be the help, so that a program can tell it from the
+ * help that was asked for and from a problem with the words.
+ *
+ * @example
+ * const result: ParseResultHelpError = {
+ *   outcome: 'help-error',
+ *   message: 'Usage: bin/dev <command> [<arguments>...]\n\nCommands:\n  build  Build a target.',
+ *   exitCode: 2,
+ * };
+ */
+export interface ParseResultHelpError extends ParseResultBase, UsageError {
+  readonly outcome: 'help-error';
+}
+
+/**
+ * What reading a command's words gives: its values, the help, the help
+ * instead of a missing subcommand, or an error.
+ */
 export type ParseResult<TCommand extends Command> =
   | ParseResultParsed<TCommand>
   | ParseResultHelp
+  | ParseResultHelpError
   | ParseResultError;
 
 /** The field that every completion has. */

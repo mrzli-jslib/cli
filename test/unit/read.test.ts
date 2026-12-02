@@ -3,9 +3,11 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { USAGE_EXIT_CODE } from '../../src/parse';
 import { read } from '../../src/read';
 import type { Command } from '../../src/types/declaration';
 import type { ReadResult } from '../../src/types/results';
+import { help } from '../../src/usage';
 import { devCommand } from './test-commands';
 
 describe('read', () => {
@@ -38,7 +40,8 @@ describe('read', () => {
           input: ['build', '--bogus'],
           expected: {
             outcome: 'error',
-            message: 'Unknown option: --bogus\nUsage: bin/dev build [--all] [--sanitize] [target]',
+            message:
+              'Unknown option: --bogus\nUsage: bin/dev build [--all] [--sanitize] [<target>]',
             exitCode: 2,
           },
         },
@@ -90,6 +93,15 @@ describe('read', () => {
           expect(actual).toEqual(expected);
         });
       }
+
+      it('gives the help of a program called without a command as a help error', async () => {
+        const actual = await read(devCommand, []);
+        expect(actual).toEqual({
+          outcome: 'help-error',
+          message: help(devCommand, [], 80),
+          exitCode: USAGE_EXIT_CODE,
+        });
+      });
 
       it('gives the help, wrapped at the width given', async () => {
         const actual = await read(devCommand, ['test', '--help'], 60);

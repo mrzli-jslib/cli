@@ -455,22 +455,35 @@ describe('complete', () => {
             expected: ['core', 'cli', 'web'],
           },
           {
-            description: 'offers the choices for each further word, given ones included',
+            description: 'offers the choices for each further word, without the given ones',
             command: unitTest,
             input: ['core', 'web', 'c'],
-            expected: ['core', 'cli'],
+            expected: ['cli'],
           },
           {
             description: 'offers the suggestions for each word after the arguments before it',
             command: push,
             input: ['origin', 'feature-a', 'f'],
-            expected: ['feature-a', 'feature-b'],
+            expected: ['feature-b'],
           },
           {
             description: 'offers the values after -- in a command without passed-on words',
             command: push,
-            input: ['origin', 'master', '--', 'm'],
+            input: ['origin', 'develop', '--', 'm'],
             expected: ['master'],
+          },
+          {
+            description: 'leaves out a value given after -- too',
+            command: push,
+            input: ['origin', 'master', '--', 'm'],
+            expected: [],
+          },
+          {
+            description:
+              'does not leave out the remote, a positional argument that does not repeat',
+            command: push,
+            input: ['o'],
+            expected: ['origin'],
           },
           {
             description: 'offers the options left among its words',
@@ -588,7 +601,7 @@ describe('complete', () => {
             description: 'offers the values for each further word of a repeating argument',
             command: unitTest,
             input: ['core', 'docs', 'c'],
-            expected: ['core', 'cli'],
+            expected: ['cli'],
           },
           {
             description: 'leaves out an option given with a value after =',

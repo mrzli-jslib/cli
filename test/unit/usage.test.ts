@@ -29,7 +29,7 @@ describe('usage', () => {
 
       it('puts a required option without brackets', () => {
         const actual = usage(copy, ['bin/dev']);
-        expect(actual).toBe('Usage: bin/dev copy [--file <path>] --contact <contact> [folder]');
+        expect(actual).toBe('Usage: bin/dev copy [--file <path>] --contact <contact> [<folder>]');
       });
 
       it('shows a list and the passed-on words, wrapped at 80 columns under the first option', () => {
@@ -38,7 +38,7 @@ describe('usage', () => {
           [
             'Usage: bin/dev test [--program <name>] [--only <part>[,<part>...]]',
             '                    [--scales <scale>[,<scale>...]] [--visible] [--sanitize]',
-            '                    [--full] [test arguments]',
+            '                    [--full] [<test arguments>...]',
           ].join('\n'),
         );
       });
@@ -51,24 +51,24 @@ describe('usage', () => {
             '                    [--only <part>[,<part>...]]',
             '                    [--scales <scale>[,<scale>...]]',
             '                    [--visible] [--sanitize] [--full]',
-            '                    [test arguments]',
+            '                    [<test arguments>...]',
           ].join('\n'),
         );
       });
 
       it('shows the subcommands', () => {
         const actual = usage(run, ['bin/dev']);
-        expect(actual).toBe('Usage: bin/dev run <program> [arguments]');
+        expect(actual).toBe('Usage: bin/dev run <program> [<arguments>...]');
       });
 
       it('shows a subcommand under its parent', () => {
         const actual = usage(run.arguments.commands[1], ['bin/dev', 'run']);
-        expect(actual).toBe('Usage: bin/dev run gallery [--scale <scale>] [arguments]');
+        expect(actual).toBe('Usage: bin/dev run gallery [--scale <scale>] [<arguments>...]');
       });
 
       it('puts a required positional argument in angle brackets, an optional one in square ones', () => {
         const actual = usage(build, ['bin/dev']);
-        expect(actual).toBe('Usage: bin/dev build [--all] [--sanitize] [target]');
+        expect(actual).toBe('Usage: bin/dev build [--all] [--sanitize] [<target>]');
       });
 
       it('marks a required repeating positional argument with ...', () => {
@@ -83,7 +83,30 @@ describe('usage', () => {
 
       it('puts an optional repeating positional argument in square brackets', () => {
         const actual = usage(unitTest, ['bin/dev']);
-        expect(actual).toBe('Usage: bin/dev unit-test [--full] [<unit>...] [pytest options]');
+        expect(actual).toBe(
+          'Usage: bin/dev unit-test [--full] [<unit>...] [-- <pytest options>...]',
+        );
+      });
+
+      it('puts required passed-on words after -- when the last positional argument repeats', () => {
+        const command = {
+          ...unitTest,
+          arguments: {
+            ...unitTest.arguments,
+            rest: {
+              placeholder: 'pytest options',
+              description: 'The options of pytest.',
+              required: true,
+            },
+          },
+        } as const;
+        const actual = usage(command, ['bin/dev']);
+        expect(actual).toBe('Usage: bin/dev unit-test [--full] [<unit>...] -- <pytest options>...');
+      });
+
+      it('puts the optional passed-on words of a command with no positional arguments in the repeating form', () => {
+        const actual = usage(run, ['bin/dev']);
+        expect(actual).toBe('Usage: bin/dev run <program> [<arguments>...]');
       });
     });
 
@@ -105,11 +128,11 @@ describe('usage', () => {
         const actual = help(build, ['bin/dev']);
         expect(actual).toBe(
           [
-            'Usage: bin/dev build [--all] [--sanitize] [target]',
+            'Usage: bin/dev build [--all] [--sanitize] [<target>]',
             'Build the app or another target.',
             '',
             'Arguments:',
-            '  [target]  The target to build.',
+            '  [<target>]  The target to build.',
             '',
             'Options:',
             '  --all       Build every target.',
@@ -123,7 +146,7 @@ describe('usage', () => {
         const actual = help(checkStart, ['bin/dev']);
         expect(actual).toBe(
           [
-            'Usage: bin/dev check-start <program> [arguments]',
+            'Usage: bin/dev check-start <program> [<arguments>...]',
             'Build the program and start it invisibly.',
             '',
             'Programs:',
@@ -154,9 +177,9 @@ describe('usage', () => {
         expect(actual).toContain(
           [
             'Arguments:',
-            '  [test arguments]  Go to the test programs. They start at the first plain word,',
-            "                    or after --, and go on as they are, -- and the command's",
-            '                    options included.',
+            '  [<test arguments>...]  Go to the test programs. They start at the first plain',
+            '                         word, or after --, and go on as they are, -- and the',
+            "                         command's options included.",
             '',
             'Options:',
             '  --program <name>  Run one test program.',
@@ -170,12 +193,13 @@ describe('usage', () => {
         const actual = help(exec, ['bin/dev']);
         expect(actual).toContain(
           [
-            '  [program]      The program and its arguments. They start at the first word',
-            '                 after the positional arguments, also one that starts with -,',
-            '                 except a -- there, which only marks their start. A -- given',
-            '                 earlier starts them right after it, and leaves the positional',
-            '                 arguments not yet given unset, or missing if required. They go',
-            "                 on as they are, -- and the command's options included.",
+            '  <environment>   The environment.',
+            '  [<program>...]  The program and its arguments. They start at the first word',
+            '                  after the positional arguments, also one that starts with -,',
+            '                  except a -- there, which only marks their start. A -- given',
+            '                  earlier starts them right after it, and leaves the positional',
+            '                  arguments not yet given unset, or missing if required. They go',
+            "                  on as they are, -- and the command's options included.",
           ].join('\n'),
         );
       });
@@ -197,12 +221,13 @@ describe('usage', () => {
         expect(actual).toContain(
           [
             'Arguments:',
-            '  [<unit>...]       A unit to test.',
-            '  [pytest options]  The options of pytest. They start after --, as the last',
-            '                    positional argument takes every plain word before it. The',
-            '                    positional arguments not given before -- stay unset or',
-            '                    empty, or missing if required. They go on as they are, --',
-            "                    and the command's options included.",
+            '  [<unit>...]               A unit to test.',
+            '  [-- <pytest options>...]  The options of pytest. They start after --, as the',
+            '                            last positional argument takes every plain word',
+            '                            before it. The positional arguments not given before',
+            '                            -- stay unset or empty, or missing if required. They',
+            "                            go on as they are, -- and the command's options",
+            '                            included.',
           ].join('\n'),
         );
       });
@@ -336,7 +361,7 @@ describe('usage', () => {
 
       it("lists the program's commands in its help", () => {
         const expected = [
-          'Usage: bin/dev <command> [arguments]',
+          'Usage: bin/dev <command> [<arguments>...]',
           '',
           'Commands:',
           '  verify       Run the checks for the changed files.',

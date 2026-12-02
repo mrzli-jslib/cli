@@ -31,7 +31,8 @@ const FILES: Completion = { kind: 'files' };
  * the last are read as `parse` reads them. The last is the word being typed,
  * which may be empty. Completion offers the whole words that can replace it:
  * the subcommands, leaving out hidden ones, or the values of an option or of
- * the next positional argument, for each word of a repeating one. Once the
+ * the next positional argument, for each word of a repeating one, which
+ * leaves out the values it already has. Once the
  * word starts with `-`, while the command's options may still come, before
  * `--` and the passed-on words, it offers the options instead, in their long
  * form, with `--help`, leaving out those already given. An option with a
@@ -177,7 +178,21 @@ async function argumentCompletion(
     return NOTHING;
   }
   const positional = nextPositional(declared.positionals, level.positionals.length);
-  return positional ? await valueCompletion(positional.value, typed, '', context) : NOTHING;
+  if (!positional) {
+    return NOTHING;
+  }
+  const completion = await valueCompletion(positional.value, typed, '', context);
+  return positional.repeating
+    ? withoutGiven(completion, level.positionals.slice(declared.positionals.length - 1))
+    : completion;
+}
+
+// The completion without the words that a repeating positional argument was
+// already given, since it takes each value once.
+function withoutGiven(completion: Completion, given: readonly unknown[]): Completion {
+  return completion.kind === 'words'
+    ? { kind: 'words', words: completion.words.filter((word) => !given.includes(word)) }
+    : completion;
 }
 
 // A value of the kind, each choice whole with the prefix before it, such as

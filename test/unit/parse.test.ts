@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { parse, USAGE_EXIT_CODE, usageError } from '../../src/parse';
 import type { Command } from '../../src/types/declaration';
 import type { ParseResult, ParseResultError, Values } from '../../src/types/results';
+import { help } from '../../src/usage';
 import {
   build,
   checkStart,
@@ -148,26 +149,20 @@ describe('parse', () => {
             command: run,
             words: ['gallery', '--scale', 'big'],
             expected:
-              'Invalid --scale: big; it takes a number.\nUsage: bin/dev run gallery [--scale <scale>] [arguments]',
+              'Invalid --scale: big; it takes a number.\nUsage: bin/dev run gallery [--scale <scale>] [<arguments>...]',
           },
           {
             description: 'names a required option that is missing',
             command: copy,
             words: [],
             expected:
-              'Missing option: --contact\nUsage: bin/dev copy [--file <path>] --contact <contact> [folder]',
-          },
-          {
-            description: 'names a missing subcommand, with the parent usage',
-            command: run,
-            words: [],
-            expected: 'No program given.\nUsage: bin/dev run <program> [arguments]',
+              'Missing option: --contact\nUsage: bin/dev copy [--file <path>] --contact <contact> [<folder>]',
           },
           {
             description: 'names an unknown subcommand, with the parent usage, before a help option',
             command: run,
             words: ['tui', '--help'],
-            expected: 'Unknown program: tui\nUsage: bin/dev run <program> [arguments]',
+            expected: 'Unknown program: tui\nUsage: bin/dev run <program> [<arguments>...]',
           },
           {
             description: "follows a subcommand's problem with its own usage",
@@ -468,7 +463,7 @@ describe('parse', () => {
 
         it("gives the program's help, named by the program", () => {
           const actual = helpOf(parse(devCommand, ['-h']));
-          expect(firstLine(actual)).toBe('Usage: bin/dev <command> [arguments]');
+          expect(firstLine(actual)).toBe('Usage: bin/dev <command> [<arguments>...]');
         });
       });
 
@@ -726,9 +721,11 @@ describe('parse', () => {
           expect(actual).toEqual({ factor: [2, 1.5, -0.25] });
         });
 
-        it('keeps the values in the order given, repeated ones included', () => {
-          const actual = subcommandOf(parseIn(unitTest, ['web', 'core', 'web'])).positionals;
-          expect(actual).toEqual({ unit: ['web', 'core', 'web'] });
+        it('drops repeated values, keeping the order first seen', () => {
+          const actual = subcommandOf(
+            parseIn(unitTest, ['web', 'core', 'web', 'cli', 'core']),
+          ).positionals;
+          expect(actual).toEqual({ unit: ['web', 'core', 'cli'] });
         });
 
         it('gives an empty array for an optional one not given', () => {
@@ -782,7 +779,7 @@ describe('parse', () => {
         it("gives the command's help for -h among its values", () => {
           const actual = helpOf(parseIn(unitTest, ['core', '-h', 'cli']));
           expect(firstLine(actual)).toBe(
-            'Usage: bin/dev unit-test [--full] [<unit>...] [pytest options]',
+            'Usage: bin/dev unit-test [--full] [<unit>...] [-- <pytest options>...]',
           );
         });
 
@@ -834,6 +831,87 @@ describe('parse', () => {
         }
       });
 
+      describe('a command given without its subcommand', () => {
+        const gated = {
+          name: 'gated',
+          summary: 'A group with a required option.',
+          description: 'Run in an environment.',
+          epilogue: 'Pick one.',
+          options: {
+            env: {
+              long: 'env',
+              placeholder: 'env',
+              description: 'The environment.',
+              value: { kind: 'text' },
+              required: true,
+            },
+          },
+          arguments: {
+            kind: 'subcommands',
+            placeholder: 'action',
+            heading: 'Actions',
+            commands: [verify],
+          },
+        } as const;
+
+        it('gives its full help as a help error, with the usage exit code', () => {
+          const actual = parse(devCommand, []);
+          expect(actual).toEqual({
+            outcome: 'help-error',
+            message: help(devCommand, [], 80),
+            exitCode: USAGE_EXIT_CODE,
+          });
+        });
+
+        it('gives the help of the nested command that lacks its subcommand', () => {
+          const actual = parseIn(run, []);
+          expect(actual).toEqual({
+            outcome: 'help-error',
+            message: help(run, ['bin/dev'], 80),
+            exitCode: 2,
+          });
+        });
+
+        it('gives the help wrapped at the width given', () => {
+          const actual = parse(devCommand, [], 40);
+          expect(actual).toEqual({
+            outcome: 'help-error',
+            message: help(devCommand, [], 40),
+            exitCode: 2,
+          });
+        });
+
+        it('still reports a missing required option of the command first', () => {
+          const actual = errorOf(parseIn(gated, []));
+          expect(firstLine(actual.message)).toBe('Missing option: --env');
+        });
+
+        it('gives the help when the options before it are given', () => {
+          const actual = parseIn(gated, ['--env', 'dev']);
+          expect(actual.outcome).toBe('help-error');
+        });
+
+        it('reports an unknown option as an error', () => {
+          const actual = errorOf(parseIn(gated, ['--env', 'dev', '--bogus']));
+          expect(firstLine(actual.message)).toBe('Unknown option: --bogus');
+        });
+
+        it('reports an unknown subcommand as an error', () => {
+          const actual = errorOf(parseIn(run, ['tui']));
+          expect(firstLine(actual.message)).toBe('Unknown program: tui');
+        });
+
+        it('reports an option that needs a value as an error', () => {
+          const actual = errorOf(parseIn(gated, ['--env']));
+          expect(firstLine(actual.message)).toBe('--env needs a value.');
+        });
+
+        it('keeps the help option its own outcome', () => {
+          const actual = helpOf(parseIn(run, ['--help']));
+          expect(actual).toBe(help(run, ['bin/dev'], 80));
+        });
+      });
+
       describe('help', () => {
         interface HelpExample {
           readonly description: string;
@@ -872,25 +950,25 @@ describe('parse', () => {
             description: 'gives the help without a required option',
             command: copy,
             words: ['--help'],
-            expected: 'Usage: bin/dev copy [--file <path>] --contact <contact> [folder]',
+            expected: 'Usage: bin/dev copy [--file <path>] --contact <contact> [<folder>]',
           },
           {
             description: "gives a subcommand's help",
             command: run,
             words: ['cli', '--help'],
-            expected: 'Usage: bin/dev run cli [arguments]',
+            expected: 'Usage: bin/dev run cli [<arguments>...]',
           },
           {
             description: "gives the parent's help before its subcommand",
             command: run,
             words: ['--help'],
-            expected: 'Usage: bin/dev run <program> [arguments]',
+            expected: 'Usage: bin/dev run <program> [<arguments>...]',
           },
           {
             description: "gives the command's help after an argument that does not go on",
             command: build,
             words: ['trading-cli', '--help'],
-            expected: 'Usage: bin/dev build [--all] [--sanitize] [target]',
+            expected: 'Usage: bin/dev build [--all] [--sanitize] [<target>]',
           },
           {
             description: "gives the command's help for -h after a positional argument",
@@ -909,7 +987,7 @@ describe('parse', () => {
         it('gives the help for -h before the positional arguments of a command that passes words on', () => {
           const actual = helpOf(parseIn(exec, ['-h', 'dev', 'node']));
           expect(firstLine(actual)).toBe(
-            'Usage: bin/dev exec [--verbose] [--user <user>] <environment> [program]',
+            'Usage: bin/dev exec [--verbose] [--user <user>] <environment> [<program>...]',
           );
         });
 
@@ -996,7 +1074,7 @@ describe('parse', () => {
             'No target.',
             'Usage: bin/dev build [--all]',
             '                     [--sanitize]',
-            '                     [target]',
+            '                     [<target>]',
           ].join('\n'),
         );
       });
@@ -1009,7 +1087,7 @@ describe('parse', () => {
         );
         expect(actual).toEqual({
           message:
-            '--all builds every target: no target with it.\nUsage: bin/dev build [--all] [--sanitize] [target]',
+            '--all builds every target: no target with it.\nUsage: bin/dev build [--all] [--sanitize] [<target>]',
           exitCode: 2,
         });
       });
