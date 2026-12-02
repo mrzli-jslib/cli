@@ -25,22 +25,3 @@ suggestion function receives the values given before the word being
 completed, but not the typed text of that word, so a text value that takes a
 comma list, such as `--only a,b`, completes only a single name. `.meta`'s
 completion used to complete each name in the list.
-
-## 3. Unit tests for the scanner and the text helpers
-
-Added on 2026-12-02, from the review of grouping the code by subject. The
-modules that other folders use, but the library does not export, have no
-test files of their own. Their behavior is tested only through `parse`,
-`complete`, `read`, `usage` and `help`:
-
-- all of `src/scan/`: `scan.ts`, `read-value.ts`, `level-values.ts` and
-  `problem-text.ts`;
-- `src/usage/wrap.ts`, `src/usage/format-problem.ts`, and `usageText` and
-  `helpText` in `src/usage/usage.ts`;
-- `parseWords` and `formatCompletion`.
-
-`testing.md` asks that each source file's behavior be tested in its own test
-file, and never through another file's tests, except a trivial helper that
-its caller's tests cover. Add the test files, starting with `src/scan/`,
-`wrap.ts` and `format-problem.ts`. The gap predates the grouping: `utils/`
-had no tests for `scan.ts`, `values.ts` and `wrap.ts` either.
