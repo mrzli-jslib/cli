@@ -1,9 +1,9 @@
-import { completeWords, formatCompletion } from './complete';
-import { parseWords } from './parse';
-import type { Command } from './types/declaration';
-import type { ReadResult } from './types/results';
-import { checkCommand, checkStrings, checkWidth } from './utils/check';
-import { DEFAULT_WIDTH } from './utils/defaults';
+import { checkStrings, checkWidth } from '../check';
+import { completeWords, formatCompletion } from '../complete';
+import { checkCommand, type Command } from '../declaration';
+import { parseWords } from '../parse';
+import { DEFAULT_WIDTH } from '../usage';
+import type { ReadResult } from './results';
 
 // The first word of Archon's completion request, which a shell's completion
 // function sends on Tab.

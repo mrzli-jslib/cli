@@ -1,4 +1,4 @@
-import type { ArgumentsKindName, ValueKindName } from '../kinds';
+import type { ArgumentsKindName, ValueKindName } from './kinds';
 
 // What a command declares about its words, as data: its options, and either
 // its subcommands or its positional arguments and whether it passes the rest

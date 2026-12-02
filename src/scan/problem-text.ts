@@ -21,20 +21,7 @@ export interface ProblemTextChoices extends ProblemTextBase {
 
 export type ProblemText = ProblemTextPlain | ProblemTextChoices;
 
-export interface ReadValueBase {
-  readonly kind: 'value' | 'problem';
+// A plain problem.
+export function plain(text: string): ProblemText {
+  return { kind: 'plain', text };
 }
-
-export interface ReadValueValue extends ReadValueBase {
-  readonly kind: 'value';
-  readonly value: unknown;
-}
-
-// Why the text is not a value; the problem names the value as subject.
-export interface ReadValueProblem extends ReadValueBase {
-  readonly kind: 'problem';
-  readonly problem: ProblemText;
-}
-
-// A value read from its text, or why it cannot be.
-export type ReadValue = ReadValueValue | ReadValueProblem;

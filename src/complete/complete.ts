@@ -1,22 +1,25 @@
 import { ensureNever } from '@mrzli-jslib/assert';
 
-import type { Command, SuggestionContext, ValueKind } from './types/declaration';
-import type { Completion } from './types/results';
-import type { Level } from './types/scan';
-import { checkCommand, checkCompletion, checkStrings } from './utils/check';
-import { optionValues, positionalValues, repeatingValues } from './utils/level-values';
+import { checkRecord, checkStrings, fail } from '../check';
+import { checkCommand, type Command, type SuggestionContext, type ValueKind } from '../declaration';
 import {
   findOption,
   HELP_LONG,
   nextPositional,
   optionName,
+  optionValues,
   passesOnNext,
+  positionalValues,
   readsOptions,
+  readValue,
+  repeatingValues,
+  sameValue,
   scanWords,
   splitInline,
   startScan,
-} from './utils/scan';
-import { readValue, sameValue } from './utils/values';
+  type Level,
+} from '../scan';
+import type { Completion } from './completion';
 
 // Completion of a half-typed line. The scanner reads the words before the one
 // being typed as parse() does, so that completion stops where the passed-on
@@ -81,6 +84,17 @@ export function complete(command: Command, words: readonly string[]): Promise<Co
 export function completionOutput(completion: Completion): string {
   checkCompletion(completion, 'completion');
   return formatCompletion(completion);
+}
+
+// The runtime check of a completion, for callers that pass untyped data.
+function checkCompletion(value: unknown, path: string): asserts value is Completion {
+  const completion = checkRecord(value, path, 'a completion');
+  const kind = completion['kind'];
+  if (kind === 'words') {
+    checkStrings(completion['words'], `${path}.words`);
+  } else if (kind !== 'files') {
+    fail(`${path}.kind`, "'files' or 'words'", kind);
+  }
 }
 
 // completionOutput() for a completion already checked.

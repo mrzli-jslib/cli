@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
-import type { SuggestionContext, SuggestionSource } from '../../../src/types/declaration';
+import type { SuggestionContext, SuggestionSource } from '../../../src/declaration/declaration';
 
 describe('declaration', () => {
   describe('SuggestionSource', () => {

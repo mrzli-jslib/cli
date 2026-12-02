@@ -1,14 +1,22 @@
 import { ensureNotUndefined } from '@mrzli-jslib/assert';
 
-import type { Command } from './types/declaration';
-import type { ParseResult, UsageError, Values } from './types/results';
-import type { Level, Problem, ScanState } from './types/scan';
-import { helpText, usageText } from './usage';
-import { checkCommand, checkString, checkStrings, checkWidth } from './utils/check';
-import { DEFAULT_WIDTH } from './utils/defaults';
-import { optionValues, positionalValues } from './utils/level-values';
-import { levelsOf, optionName, scanWords, startScan } from './utils/scan';
-import { formatProblem, plain } from './utils/values';
+import { checkString, checkStrings, checkWidth } from '../check';
+import { checkCommand, type Command } from '../declaration';
+import {
+  levelsOf,
+  optionName,
+  optionValues,
+  plain,
+  positionalValues,
+  scanWords,
+  startScan,
+  type Level,
+  type Problem,
+  type ScanState,
+} from '../scan';
+import { DEFAULT_WIDTH, formatProblem, helpText, usageText } from '../usage';
+import type { ParseResult, UsageError } from './results';
+import type { Values } from './values';
 
 /**
  * The exit code for words that a command cannot read, such as an unknown

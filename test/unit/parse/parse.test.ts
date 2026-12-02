@@ -3,10 +3,10 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { parse, USAGE_EXIT_CODE, usageError } from '../../src/parse';
-import type { Command } from '../../src/types/declaration';
-import type { ParseResult, ParseResultError, Values } from '../../src/types/results';
-import { help } from '../../src/usage';
+import type { Command } from '../../../src/declaration';
+import type { ParseResult, ParseResultError, Values } from '../../../src/parse';
+import { parse, USAGE_EXIT_CODE, usageError } from '../../../src/parse/parse';
+import { help } from '../../../src/usage';
 import {
   build,
   checkStart,
@@ -21,7 +21,7 @@ import {
   test as testCommand,
   unitTest,
   verify,
-} from './test-commands';
+} from '../test-commands';
 
 // A program with one command, the command under test.
 function programOf<const TCommand extends Command>(command: TCommand) {

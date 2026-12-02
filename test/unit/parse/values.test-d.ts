@@ -1,7 +1,7 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
-import type { Command } from '../../../src/types/declaration';
-import type { ReadResult, SubcommandValues, Values } from '../../../src/types/results';
+import type { Command } from '../../../src/declaration';
+import type { SubcommandValues, Values } from '../../../src/parse/values';
 import {
   build,
   copy,
@@ -14,7 +14,7 @@ import {
   verify,
 } from '../test-commands';
 
-describe('results', () => {
+describe('values', () => {
   describe('Values', () => {
     it('types options by their kinds, a flag as a boolean', () => {
       type Actual = Values<typeof verify>['options'];
@@ -138,9 +138,7 @@ describe('results', () => {
         readonly scale: number | undefined;
       }>();
     });
-  });
 
-  describe('Values of a program', () => {
     it('types the subcommands nested in the program by their names', () => {
       type Actual = Values<typeof devCommand>['subcommand'];
       type Run = Extract<Actual, { readonly name: 'run' }>['subcommand'];
@@ -172,24 +170,6 @@ describe('results', () => {
         | ({ readonly name: 'build' } & Values<typeof build>)
         | ({ readonly name: 'verify' } & Values<typeof verify>)
       >();
-    });
-  });
-
-  describe('ReadResult', () => {
-    it('is a parse result or the completion text', () => {
-      type Actual = ReadResult<typeof build>;
-      expectTypeOf<Actual['outcome']>().toEqualTypeOf<'parsed' | 'help' | 'error' | 'completion'>();
-      expectTypeOf<Extract<Actual, { readonly outcome: 'parsed' }>['values']>().toEqualTypeOf<
-        Values<typeof build>
-      >();
-      expectTypeOf<
-        Extract<Actual, { readonly outcome: 'completion' }>['text']
-      >().toEqualTypeOf<string>();
-    });
-
-    it('marks an error that is the help of a command given no subcommand', () => {
-      type Actual = Extract<ReadResult<typeof build>, { readonly outcome: 'error' }>;
-      expectTypeOf<Actual['missingSubcommand']>().toEqualTypeOf<true | undefined>();
     });
   });
 });

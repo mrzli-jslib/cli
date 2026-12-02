@@ -3,12 +3,12 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { USAGE_EXIT_CODE } from '../../src/parse';
-import { read } from '../../src/read';
-import type { Command } from '../../src/types/declaration';
-import type { ReadResult } from '../../src/types/results';
-import { help } from '../../src/usage';
-import { devCommand } from './test-commands';
+import type { Command } from '../../../src/declaration';
+import { USAGE_EXIT_CODE } from '../../../src/parse';
+import type { ReadResult } from '../../../src/read';
+import { read } from '../../../src/read/read';
+import { help } from '../../../src/usage';
+import { devCommand } from '../test-commands';
 
 describe('read', () => {
   describe('read()', () => {

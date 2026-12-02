@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { complete, completionOutput } from '../../src/complete';
+import type { Completion } from '../../../src/complete';
+import { complete, completionOutput } from '../../../src/complete/complete';
 import type {
   Command,
   SuggestionContext,
   SuggestionContextParent,
   SuggestionSource,
-} from '../../src/types/declaration';
-import type { Completion } from '../../src/types/results';
-import { devCommand, exec, push, pytest, runGallery, unitTest, verify } from './test-commands';
+} from '../../../src/declaration';
+import { devCommand, exec, push, pytest, runGallery, unitTest, verify } from '../test-commands';
 
 // The completion's words, or 'files' when it asks the shell for file names.
 async function completed(words: readonly string[]): Promise<readonly string[] | 'files'> {

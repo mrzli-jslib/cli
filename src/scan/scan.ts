@@ -1,9 +1,9 @@
 import { ensureNever } from '@mrzli-jslib/assert';
 
-import type { Command, Option, Positional, ValueOption } from '../types/declaration';
-import type { FoundOption, Level, ScanState } from '../types/scan';
-import type { ProblemText } from '../types/values';
-import { plain, readValue } from './values';
+import type { Command, Option, Positional, ValueOption } from '../declaration';
+import { plain, type ProblemText } from './problem-text';
+import { readValue } from './read-value';
+import type { FoundOption, Level, ScanState } from './state';
 
 // The one scanner that both reading and completion use, so that they agree on
 // where a command's own options end. Options may come before, between and
@@ -50,12 +50,6 @@ export function findOption(command: Command, word: string): FoundOption {
       word === `--${option.long}` || (option.short !== undefined && word === `-${option.short}`),
   );
   return found ? { kind: 'option', key: found[0], option: found[1] } : { kind: 'unknown' };
-}
-
-// Whether a word is an option rather than a plain word. - alone is plain, as
-// it often means the standard input.
-export function isOptionWord(word: string): boolean {
-  return word.startsWith('-') && word !== '-';
 }
 
 // An option word split at its first =, as in --kind=code.
@@ -148,6 +142,12 @@ function scanWord(state: ScanState, word: string): ScanState {
     return scanOption(state, word);
   }
   return scanArgument(state, word);
+}
+
+// Whether a word is an option rather than a plain word. - alone is plain, as
+// it often means the standard input.
+function isOptionWord(word: string): boolean {
+  return word.startsWith('-') && word !== '-';
 }
 
 function scanOption(state: ScanState, word: string): ScanState {

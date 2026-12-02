@@ -1,5 +1,5 @@
-import type { Command, Option, ValueOption } from './declaration';
-import type { ProblemText } from './values';
+import type { Command, Option, ValueOption } from '../declaration';
+import type { ProblemText } from './problem-text';
 
 // Where the scanner is in the words: the commands it has entered, each a
 // level, and what it has read in each.

@@ -3,12 +3,12 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { checkCommand, checkWidth } from '../../../src/utils/check';
+import { checkCommand } from '../../../src/declaration/check-command';
 import { devCommand, each, push, unitTest, verify } from '../test-commands';
 
 const POSITIONALS = { kind: 'positionals', positionals: [] };
 
-describe('check', () => {
+describe('check-command', () => {
   describe('checkCommand()', () => {
     describe('valid', () => {
       it('accepts a program with nested subcommands and every kind of value', () => {
@@ -254,51 +254,6 @@ describe('check', () => {
         it(description, () => {
           const call = (): void => {
             checkCommand(input, 'command');
-          };
-          expect(call).toThrow(new Error(expected));
-        });
-      }
-    });
-  });
-
-  describe('checkWidth()', () => {
-    describe('valid', () => {
-      it('accepts 1', () => {
-        const call = (): void => {
-          checkWidth(1, 'width');
-        };
-        expect(call).not.toThrow();
-      });
-    });
-
-    describe('throws', () => {
-      interface InvalidExample {
-        readonly description: string;
-        readonly input: unknown;
-        readonly expected: string;
-      }
-
-      const INVALID_EXAMPLES: readonly InvalidExample[] = [
-        {
-          description: 'rejects 0',
-          input: 0,
-          expected: "'width' must be a positive integer, got 0",
-        },
-        {
-          description: 'rejects a fraction',
-          input: 1.5,
-          expected: "'width' must be a positive integer, got 1.5",
-        },
-        {
-          description: 'rejects a string',
-          input: '80',
-          expected: `'width' must be a positive integer, got "80"`,
-        },
-      ];
-      for (const { description, input, expected } of INVALID_EXAMPLES) {
-        it(description, () => {
-          const call = (): void => {
-            checkWidth(input, 'width');
           };
           expect(call).toThrow(new Error(expected));
         });

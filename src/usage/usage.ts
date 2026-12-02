@@ -1,8 +1,14 @@
-import type { Command, Option, Positional, Rest } from './types/declaration';
-import { checkCommand, checkStrings, checkWidth } from './utils/check';
-import { DEFAULT_WIDTH } from './utils/defaults';
-import { HELP_LONG, HELP_SHORT, optionName, repeatsLast } from './utils/scan';
-import { wrapWords } from './utils/wrap';
+import { checkStrings, checkWidth } from '../check';
+import {
+  checkCommand,
+  type Command,
+  type Option,
+  type Positional,
+  type Rest,
+} from '../declaration';
+import { HELP_LONG, HELP_SHORT, optionName, repeatsLast } from '../scan';
+import { DEFAULT_WIDTH } from './defaults';
+import { wrapWords } from './wrap';
 
 // The usage texts a declaration gives: the short usage, which an error
 // prints, and the help, which adds the command's own prose and the lists

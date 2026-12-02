@@ -1,10 +1,27 @@
 import { ensureNever } from '@mrzli-jslib/assert';
 
-import type { ValueKind } from '../types/declaration';
-import type { ProblemText, ReadValue } from '../types/values';
-import { wrapWords } from './wrap';
+import type { ValueKind } from '../declaration';
+import { plain, type ProblemText } from './problem-text';
 
 const DECIMAL = /^-?(\d+(\.\d*)?|\.\d+)$/;
+
+export interface ReadValueBase {
+  readonly kind: 'value' | 'problem';
+}
+
+export interface ReadValueValue extends ReadValueBase {
+  readonly kind: 'value';
+  readonly value: unknown;
+}
+
+// Why the text is not a value; the problem names the value as subject.
+export interface ReadValueProblem extends ReadValueBase {
+  readonly kind: 'problem';
+  readonly problem: ProblemText;
+}
+
+// A value read from its text, or why it cannot be.
+export type ReadValue = ReadValueValue | ReadValueProblem;
 
 // The value of a text of the kind. Empty text is a missing value. A list
 // leaves out empty and repeated choices, such as unit,,unit, which is unit.
@@ -74,29 +91,4 @@ export function sameValue(first: unknown, second: unknown): boolean {
 // Array.isArray() without the any that it narrows to.
 function isArray(value: unknown): value is readonly unknown[] {
   return Array.isArray(value);
-}
-
-// A plain problem.
-export function plain(text: string): ProblemText {
-  return { kind: 'plain', text };
-}
-
-// A problem's text, wrapped at the width. For values outside the choices, the
-// list of choices follows on the same line when it fits and otherwise wraps
-// on lines of their own, indented by two spaces.
-export function formatProblem(problem: ProblemText, width: number): string {
-  if (problem.kind === 'plain') {
-    return problem.text;
-  }
-  const { subject, values, choices } = problem;
-  const head = `Invalid ${subject}: ${values.join(', ')}; the choices:`;
-  const line = `${head} ${choices.join(', ')}.`;
-  if (line.length <= width) {
-    return line;
-  }
-  const items = choices.map((choice, index) =>
-    index < choices.length - 1 ? `${choice},` : `${choice}.`,
-  );
-  const lines = wrapWords(items, width, '  ', '  ');
-  return [head, ...lines].join('\n');
 }

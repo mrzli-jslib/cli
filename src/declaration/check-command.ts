@@ -1,12 +1,10 @@
-import { formatValue } from '@mrzli-jslib/inspect';
+import { checkRecord, checkString, checkStrings, fail } from '../check';
+import type { Command, Positional } from './declaration';
+import { ARGUMENTS_KIND_NAMES, VALUE_KIND_NAMES } from './kinds';
 
-import { ARGUMENTS_KIND_NAMES, VALUE_KIND_NAMES } from '../kinds';
-import type { Command, Positional } from '../types/declaration';
-import type { Completion } from '../types/results';
-
-// The runtime checks of the exported functions' arguments, for callers that
-// pass untyped data. Each throws at the first part that does not fit, naming
-// it by its path from the argument, such as 'command.options.kind.value'.
+// The runtime check of a command's declaration, for callers that pass untyped
+// data. It throws at the first part that does not fit, naming it by its path
+// from the argument, such as 'command.options.kind.value'.
 
 export function checkCommand(value: unknown, path: string): asserts value is Command {
   const command = checkRecord(value, path, 'a command declaration');
@@ -27,35 +25,6 @@ export function checkCommand(value: unknown, path: string): asserts value is Com
     checkOption(option, `${path}.options.${key}`);
   }
   checkArguments(command['arguments'], `${path}.arguments`);
-}
-
-export function checkStrings(value: unknown, path: string): asserts value is readonly string[] {
-  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) {
-    fail(path, 'an array of strings', value);
-  }
-}
-
-export function checkString(value: unknown, path: string): asserts value is string {
-  if (typeof value !== 'string') {
-    fail(path, 'a string', value);
-  }
-}
-
-// A width that the texts wrap at: a whole number of columns, at least 1.
-export function checkWidth(value: unknown, path: string): asserts value is number {
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) {
-    fail(path, 'a positive integer', value);
-  }
-}
-
-export function checkCompletion(value: unknown, path: string): asserts value is Completion {
-  const completion = checkRecord(value, path, 'a completion');
-  const kind = completion['kind'];
-  if (kind === 'words') {
-    checkStrings(completion['words'], `${path}.words`);
-  } else if (kind !== 'files') {
-    fail(`${path}.kind`, "'files' or 'words'", kind);
-  }
 }
 
 function checkOption(value: unknown, path: string): void {
@@ -152,20 +121,4 @@ function checkBoolean(value: unknown, path: string): void {
   if (typeof value !== 'boolean') {
     fail(path, 'a boolean', value);
   }
-}
-
-function checkRecord(
-  value: unknown,
-  path: string,
-  requirement: string,
-): Readonly<Record<string, unknown>> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    fail(path, requirement, value);
-  }
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- any object can be read by key.
-  return value as Readonly<Record<string, unknown>>;
-}
-
-function fail(path: string, requirement: string, value: unknown): never {
-  throw new Error(`'${path}' must be ${requirement}, got ${formatValue(value)}`);
 }

@@ -3,8 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import type { Command } from '../../src/types/declaration';
-import { help, usage } from '../../src/usage';
+import type { Command } from '../../../src/declaration';
+import { help, usage } from '../../../src/usage/usage';
 import {
   build,
   checkStart,
@@ -17,7 +17,7 @@ import {
   test as testCommand,
   unitTest,
   verify,
-} from './test-commands';
+} from '../test-commands';
 
 describe('usage', () => {
   describe('usage()', () => {

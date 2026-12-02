@@ -1,5 +1,5 @@
-import type { Option, Positional } from '../types/declaration';
-import { sameValue } from './values';
+import type { Option, Positional } from '../declaration';
+import { sameValue } from './read-value';
 
 // The values given at one level of the scan, by their names, as parse() gives
 // them and as a suggestion source receives them.
