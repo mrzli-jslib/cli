@@ -125,13 +125,46 @@ with these rules, unless the code departs from them for a clear reason.
   clarity over the platform, or removes code that callers would otherwise
   repeat. The owner reviews it afterward.
 - Name files in kebab-case, such as `parse-float.ts`. Use named exports.
-- A folder that offers a unit's parts has an `index.ts` that exports them.
-  `src/index.ts` exports the library's public interface.
-- Use relative imports without file extensions, in `src/` and in `test/`.
 - Separate functions with an empty line. Order functions top-down by use: the
   exported entry point first, then the functions it calls.
 - Match the style of the file you change. oxfmt formats the code and orders
   the imports.
+
+## Folders and imports
+
+- Each folder under `src/` is a unit, and its `index.ts` is the unit's
+  interface. The `index.ts` exports what code outside the folder may use.
+- Code outside a folder imports the folder, which resolves to its
+  `index.ts`, such as `'../scan'`. It never imports a file inside the folder,
+  such as `'../scan/scan'`.
+- Code inside a folder, also in its subfolders, imports its siblings and the
+  files of the folders above it directly, such as `'./values'` or
+  `'../check'`. It never imports the `index.ts` of its own folder or of a
+  folder above it, such as `'.'`, `'./index'` or `'..'`.
+- `src/index.ts` names exactly the library's public API, with
+  `export { … } from` for values and `export type { … } from` for types. It
+  has no `export *`, so that an export that only other files of the library
+  use stays internal.
+- Imports form no cycle. A cycle through an `index.ts` can break loading,
+  when a module reads a constant of a module that has not run yet.
+- A test may import the file it tests directly.
+- Use relative imports without file extensions, in `src/` and in `test/`.
+
+Oxlint enforces these rules with `no-restricted-imports` for the import
+paths, `import/no-cycle` for cycles, and `oxc/no-barrel-file` for
+`export *` in `src/index.ts`. That rule's message speaks of loading speed,
+while the reason here is to keep internal exports internal. The compiler
+requires a type to be exported as a type. These parts are review checks:
+
+- That `src/index.ts` names exactly the public API, and that a folder's
+  `index.ts` exports only what code outside the folder uses.
+- That `src/index.ts` exports types with `export type { … } from`, not with
+  an inline `type`.
+- The imports in `test/`, where Oxlint checks no folder rule.
+- A path that leaves a folder and comes back into it, such as `'../scan'`
+  inside `scan/`. Oxlint reports it only when the path forms a cycle.
+- A cycle through imports of types only, which Oxlint's cycle check skips
+  because the compiler removes such imports.
 
 ## Control flow and functions
 
