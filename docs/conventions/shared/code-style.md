@@ -99,10 +99,10 @@ Oxlint enforces `null` with `unicorn/no-null` and the parameters with
   for fixed values. Use mutable types only where the code changes the data,
   such as a local builder.
 - Use an interface for an object shape, and let it extend another interface
-  when it builds on it. The members of a discriminated union always extend
-  their `<UnionName>Base`. Use a type alias for everything else, and prefer it
-  where an interface would be unidiomatic or strange: a union, a function type
-  (such as `SuggestionSource`), a tuple, and a mapped or conditional type.
+  when it builds on it. Use a type alias where an interface cannot express
+  the type: a union, a tuple, and a mapped or conditional type. Prefer a type
+  alias for a function type too, which an interface could express only as an
+  object with a call signature.
 - Use no enums. A closed set is a constant list of its values, named in plural
   `SCREAMING_SNAKE_CASE`, with its union type derived right below it:
 
