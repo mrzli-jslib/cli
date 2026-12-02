@@ -1,6 +1,6 @@
 import { ensureNever } from '@mrzli-jslib/assert';
 
-import type { Command, Positional, SuggestionContext, ValueKind } from './types/declaration';
+import type { Command, SuggestionContext, ValueKind } from './types/declaration';
 import type { Completion } from './types/results';
 import type { Level } from './types/scan';
 import { checkCommand, checkCompletion, checkStrings } from './utils/check';
@@ -186,7 +186,8 @@ async function argumentCompletion(
   return positional.repeating
     ? withoutGiven(
         completion,
-        positional,
+        positional.value,
+        positional.name,
         repeatingValues(level.positionals, declared.positionals.length - 1),
       )
     : completion;
@@ -194,18 +195,19 @@ async function argumentCompletion(
 
 // The completion without the words whose values a repeating positional
 // argument was already given, since it takes each value once. A word is read
-// as the argument reads it, so that a list's choices are compared, not its
-// text.
+// as the argument reads it, of its kind and named by its subject, so that a
+// list's choices are compared, not its text.
 function withoutGiven(
   completion: Completion,
-  positional: Positional,
+  kind: ValueKind,
+  subject: string,
   given: readonly unknown[],
 ): Completion {
   if (completion.kind === 'files') {
     return completion;
   }
   const words = completion.words.filter((word) => {
-    const read = readValue(positional.value, word, positional.name);
+    const read = readValue(kind, word, subject);
     return read.kind === 'problem' || !given.some((value) => sameValue(value, read.value));
   });
   return { kind: 'words', words };

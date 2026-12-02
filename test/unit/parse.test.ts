@@ -942,14 +942,14 @@ describe('parse', () => {
           });
         });
 
-        interface ProblemExample {
+        interface Example {
           readonly description: string;
           readonly command: Command;
           readonly words: readonly string[];
           readonly expected: string;
         }
         // Other problems are reported with the usage, without missingSubcommand.
-        const PROBLEM_EXAMPLES: readonly ProblemExample[] = [
+        const EXAMPLES: readonly Example[] = [
           {
             description: 'still reports a missing required option of the command first',
             command: gated,
@@ -975,7 +975,7 @@ describe('parse', () => {
             expected: '--env needs a value.',
           },
         ];
-        for (const { description, command, words, expected } of PROBLEM_EXAMPLES) {
+        for (const { description, command, words, expected } of EXAMPLES) {
           it(description, () => {
             const actual = errorOf(parseIn(command, words));
             expect([firstLine(actual.message), 'missingSubcommand' in actual]).toEqual([

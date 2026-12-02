@@ -177,6 +177,11 @@ export interface ParseResultHelp extends ParseResultBase {
 export interface ParseResultError extends ParseResultBase, UsageError {
   readonly outcome: 'error';
   /**
+   * The problem, then the command's usage, on lines of their own; when
+   * `missingSubcommand` is `true`, the command's whole help.
+   */
+  readonly message: string;
+  /**
    * `true` when the words name no subcommand of a command that needs one, and
    * nothing else is wrong, so that the message is that command's whole help.
    * A program can then add to it as it adds to the help that was asked for,
