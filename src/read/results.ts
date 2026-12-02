@@ -30,5 +30,8 @@ export interface ReadResultCompletion extends ReadResultBase {
 /**
  * What reading a program's words gives: a result of `parse`, or the
  * completion text for Archon's completion request.
+ *
+ * @template TCommand The type of the program's declaration, from which the
+ * values are typed.
  */
 export type ReadResult<TCommand extends Command> = ParseResult<TCommand> | ReadResultCompletion;

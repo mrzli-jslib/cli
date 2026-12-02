@@ -59,6 +59,7 @@ const HELP_OPTION: Option = {
  * an array of strings, or `width` is not a positive integer. The message
  * names the part that does not fit, such as
  * `'command.options.kind.long' must be a non-empty string, got 3`.
+ *
  * @example
  * usage(verify, ['bin/dev']);
  * // 'Usage: bin/dev verify [--kind <kind>] [--full]'
@@ -88,6 +89,7 @@ export function usage(
  * @returns The help, on several lines.
  * @throws {Error} When `command` is not a command declaration, `prefix` is not
  * an array of strings, or `width` is not a positive integer.
+ *
  * @example
  * help(build, ['bin/dev']);
  * // 'Usage: bin/dev build [--all] [<target>]\nBuild a target.\n\nArguments: ...'

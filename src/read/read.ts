@@ -20,6 +20,8 @@ const COMPLETE_REQUEST = '__complete';
  * `parse` does. A program must not declare a command named `__complete`,
  * because `read` takes that first word as the request.
  *
+ * @template TCommand The type of the program's declaration, from which the
+ * values are typed.
  * @param program The program's declaration, written `as const` so that the
  * values are typed from it.
  * @param words The words after the program's name.
@@ -36,6 +38,7 @@ const COMPLETE_REQUEST = '__complete';
  * a command declaration, `words` is not an array of strings, or `width` is not
  * a positive integer. The message names the part that does not fit. The
  * promise rejects when a suggestion source throws or rejects.
+ *
  * @example
  * const result = await read(program, ['__complete', 'ver']);
  * // { outcome: 'completion', text: 'words\nverify\n' }

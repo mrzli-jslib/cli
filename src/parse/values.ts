@@ -85,6 +85,9 @@ type ArgumentValues<TArguments> = TArguments extends ArgumentsSubcommands
  * The subcommand given, with its name and its own values. For a union of
  * commands, it is the union of their values, so a check of `name` narrows it.
  *
+ * @template TCommand The type of the command's declaration, or a union of
+ * such types.
+ *
  * @example
  * type Given = SubcommandValues<typeof build | typeof verify>;
  * // { name: 'build'; options: ...; positionals: ... } | { name: 'verify'; ... }
@@ -102,6 +105,9 @@ export type SubcommandValues<TCommand> = TCommand extends Command
  * an array of its values, empty when none is given, and typed as holding at
  * least one when it is required. Any other option or positional argument is
  * `undefined` when not given, unless it is required.
+ *
+ * @template TCommand The type of the command's declaration, from which the
+ * values are typed.
  *
  * @example
  * type BuildValues = Values<typeof build>;

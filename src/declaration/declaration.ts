@@ -15,6 +15,7 @@ import type { ArgumentsKindName, ValueKindName } from './kinds';
  * it out.
  * @returns The suggestions. Completion offers those that start with the word
  * being typed.
+ *
  * @example
  * const branches: SuggestionSource = () => ['main', 'feature-a'];
  * const scripts: SuggestionSource = ({ positionals: { app } }) =>
@@ -85,6 +86,8 @@ export interface ValueKindBase {
 /**
  * One of a fixed list of choices, such as `code`.
  *
+ * @template TChoice The choices, as a union of their texts.
+ *
  * @example
  * const kind = { kind: 'choice', choices: ['markdown', 'code'] } as const;
  */
@@ -96,6 +99,8 @@ export interface ValueKindChoice<TChoice extends string = string> extends ValueK
 /**
  * Choices of a fixed list, separated by commas, such as `unit,quick`. Empty
  * and repeated choices are left out.
+ *
+ * @template TChoice The choices, as a union of their texts.
  *
  * @example
  * const parts = { kind: 'list', choices: ['unit', 'quick', 'gpu'] } as const;

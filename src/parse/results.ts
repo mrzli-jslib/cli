@@ -27,6 +27,9 @@ export interface ParseResultBase {
 /**
  * The values to run the command with.
  *
+ * @template TCommand The type of the command's declaration, from which the
+ * values are typed.
+ *
  * @example
  * const result: ParseResultParsed<typeof build> = {
  *   outcome: 'parsed',
@@ -61,6 +64,7 @@ export interface ParseResultHelp extends ParseResultBase {
  *   message: 'Unknown option: --x\nUsage: bin/dev build [--all]',
  *   exitCode: 2,
  * };
+ *
  * @example
  * const result: ParseResultError = {
  *   outcome: 'error',
@@ -85,7 +89,12 @@ export interface ParseResultError extends ParseResultBase, UsageError {
   readonly missingSubcommand?: true;
 }
 
-/** What reading a command's words gives: its values, the help, or an error. */
+/**
+ * What reading a command's words gives: its values, the help, or an error.
+ *
+ * @template TCommand The type of the command's declaration, from which the
+ * values are typed.
+ */
 export type ParseResult<TCommand extends Command> =
   | ParseResultParsed<TCommand>
   | ParseResultHelp

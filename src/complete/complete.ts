@@ -58,6 +58,7 @@ const FILES: Completion = { kind: 'files' };
  * a command declaration, or `words` is not an array of strings. The message
  * names the part that does not fit. The promise rejects when a suggestion
  * source throws or rejects.
+ *
  * @example
  * await complete(program, ['verify', '--kind=co']);
  * // { kind: 'words', words: ['--kind=code'] }
@@ -77,6 +78,7 @@ export function complete(command: Command, words: readonly string[]): Promise<Co
  * @returns The text to print.
  * @throws {Error} When `completion` is not a completion. The message names the
  * part that does not fit.
+ *
  * @example
  * completionOutput({ kind: 'words', words: ['code', 'tooling'] });
  * // 'words\ncode\ntooling\n'

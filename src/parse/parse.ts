@@ -51,6 +51,8 @@ export const USAGE_EXIT_CODE = 2;
  * given none, with nothing else wrong, gives its whole help as the error,
  * marked with `missingSubcommand`.
  *
+ * @template TCommand The type of the program's declaration, from which the
+ * values are typed.
  * @param command The program's declaration, written `as const` so that the
  * values are typed from it. Its name, such as `bin/dev`, starts the usage.
  * @param words The words after the program's name.
@@ -63,6 +65,7 @@ export const USAGE_EXIT_CODE = 2;
  * an array of strings, or `width` is not a positive integer. The message
  * names the part that does not fit, such as
  * `'words' must be an array of strings, got [1]`.
+ *
  * @example
  * const result = parse(program, ['build', '--all']);
  * // { outcome: 'parsed', values: { options: {}, subcommand: {
@@ -130,6 +133,7 @@ export function parseWords<TCommand extends Command>(
  * @throws {Error} When `command` is not a command declaration, `prefix` is not
  * an array of strings, `problem` is not a string, or `width` is not a positive
  * integer. The message names the part that does not fit.
+ *
  * @example
  * usageError(build, ['bin/dev'], '--all takes no target.');
  * // { message: '--all takes no target.\nUsage: bin/dev build [--all] [<target>]', exitCode: 2 }
