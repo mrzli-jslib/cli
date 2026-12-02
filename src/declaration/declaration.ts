@@ -166,9 +166,9 @@ export type ValueKind =
  * an option with a value.
  */
 export interface OptionBase {
-  /** The name after `--`, such as `kind`. */
+  /** The name after `--`, such as `full` or `kind`. */
   readonly long: string;
-  /** The name after `-`, such as `k`. */
+  /** The name after `-`, such as `f` or `k`. */
   readonly short?: string;
   readonly description: string;
   /** The kind of value it takes; none for a flag. */

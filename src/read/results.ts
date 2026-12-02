@@ -1,8 +1,11 @@
 import type { Command } from '../declaration';
-import type { ParseResult } from '../parse';
+import { PARSE_OUTCOMES, type ParseResult } from '../parse';
 
 /** The outcomes of `read`: those of `parse`, and the completion. */
-export const READ_OUTCOMES = ['parsed', 'help', 'error', 'completion'] as const;
+export const READ_OUTCOMES: readonly [...typeof PARSE_OUTCOMES, 'completion'] = [
+  ...PARSE_OUTCOMES,
+  'completion',
+];
 /** An outcome of `read`, such as `'completion'`. */
 export type ReadOutcome = (typeof READ_OUTCOMES)[number];
 

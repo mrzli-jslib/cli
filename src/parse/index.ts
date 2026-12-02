@@ -2,6 +2,7 @@
 // a usage error, and the types of what reading gives.
 
 export { parse, parseWords, USAGE_EXIT_CODE, usageError } from './parse';
+export { PARSE_OUTCOMES } from './results';
 export type {
   ParseResult,
   ParseResultBase,

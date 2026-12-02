@@ -5,7 +5,8 @@
 // so that they show what the scanner reads.
 
 export { optionValues, positionalValues, repeatingValues } from './level-values';
-export { plain, type ProblemText } from './problem-text';
+export { plain } from './problem-text';
+export type { ProblemText } from './problem-text';
 export { readValue, sameValue } from './read-value';
 export {
   findOption,
