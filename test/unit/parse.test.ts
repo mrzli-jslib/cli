@@ -709,6 +709,42 @@ describe('parse', () => {
             positionals: [{ ...unitTest.arguments.positionals[0], required: true }],
           },
         } as const satisfies Command;
+        const groups = {
+          name: 'groups',
+          summary: 'Name groups of parts.',
+          description: '',
+          options: {},
+          arguments: {
+            kind: 'positionals',
+            positionals: [
+              {
+                name: 'group',
+                description: 'A group of parts.',
+                value: { kind: 'list', choices: ['a', 'b', 'c'] },
+                required: true,
+                repeating: true,
+              },
+            ],
+          },
+        } as const satisfies Command;
+        const sizes = {
+          name: 'sizes',
+          summary: 'Name sets of sizes.',
+          description: '',
+          options: {},
+          arguments: {
+            kind: 'positionals',
+            positionals: [
+              {
+                name: 'size',
+                description: 'A set of sizes.',
+                value: { kind: 'numbers' },
+                required: true,
+                repeating: true,
+              },
+            ],
+          },
+        } as const satisfies Command;
 
         it('reads each word after the positional arguments before it as a value', () => {
           const words = ['origin', 'feature-a', 'feature-b'];
@@ -726,6 +762,18 @@ describe('parse', () => {
             parseIn(unitTest, ['web', 'core', 'web', 'cli', 'core']),
           ).positionals;
           expect(actual).toEqual({ unit: ['web', 'core', 'cli'] });
+        });
+
+        it('drops a repeated list, comparing its choices in order', () => {
+          const actual = subcommandOf(
+            parseIn(groups, ['a,b', 'c', 'a,b', 'b,a', 'c,c']),
+          ).positionals;
+          expect(actual).toEqual({ group: [['a', 'b'], ['c'], ['b', 'a']] });
+        });
+
+        it('drops repeated numbers, comparing them in order', () => {
+          const actual = subcommandOf(parseIn(sizes, ['1,2', '3', '1,2.0', '2,1'])).positionals;
+          expect(actual).toEqual({ size: [[1, 2], [3], [2, 1]] });
         });
 
         it('gives an empty array for an optional one not given', () => {

@@ -440,6 +440,24 @@ describe('complete', () => {
       });
 
       describe('repeating positional arguments', () => {
+        const groups = {
+          name: 'groups',
+          summary: 'Name groups of parts.',
+          description: '',
+          options: {},
+          arguments: {
+            kind: 'positionals',
+            positionals: [
+              {
+                name: 'group',
+                description: 'A group of parts.',
+                value: { kind: 'list', choices: ['a', 'b', 'c'] },
+                required: true,
+                repeating: true,
+              },
+            ],
+          },
+        } as const satisfies Command;
         interface RepeatingExample {
           readonly description: string;
           readonly command: Command;
@@ -477,6 +495,24 @@ describe('complete', () => {
             command: push,
             input: ['origin', 'master', '--', 'm'],
             expected: [],
+          },
+          {
+            description: 'leaves out a list given with the same choices',
+            command: groups,
+            input: ['c', 'a,b', 'a,'],
+            expected: ['a,c'],
+          },
+          {
+            description: 'leaves out a list of one choice given',
+            command: groups,
+            input: ['c', ''],
+            expected: ['a', 'b'],
+          },
+          {
+            description: 'offers a list given with its choices in another order',
+            command: groups,
+            input: ['b,a', 'a,'],
+            expected: ['a,b', 'a,c'],
           },
           {
             description: 'offers the options left among its words',

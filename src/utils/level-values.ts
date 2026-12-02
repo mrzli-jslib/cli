@@ -1,4 +1,5 @@
 import type { Option, Positional } from '../types/declaration';
+import { sameValue } from './values';
 
 // The values given at one level of the scan, by their names, as parse() gives
 // them and as a suggestion source receives them.
@@ -18,9 +19,8 @@ export function optionValues(
 }
 
 // The positional arguments' values, from those given in order: a repeating
-// last one's is an array of the values from its place on, without those that
-// could not be read and without repeats, in the order first seen; another's
-// is undefined when it was not given or could not be read.
+// last one's is the array that repeatingValues() gives; another's is undefined
+// when it was not given or could not be read.
 export function positionalValues(
   declared: readonly Positional[],
   given: readonly unknown[],
@@ -28,9 +28,17 @@ export function positionalValues(
   return Object.fromEntries(
     declared.map((positional, index) => [
       positional.name,
-      positional.repeating
-        ? [...new Set(given.slice(index).filter((value) => value !== undefined))]
-        : given[index],
+      positional.repeating ? repeatingValues(given, index) : given[index],
     ]),
+  );
+}
+
+// The values of the repeating positional argument at the index, from the
+// positional values given in order: those from its place on, without those
+// that could not be read and without repeats, in the order first given.
+export function repeatingValues(given: readonly unknown[], index: number): readonly unknown[] {
+  const values = given.slice(index).filter((value) => value !== undefined);
+  return values.filter(
+    (value, at) => values.findIndex((earlier) => sameValue(earlier, value)) === at,
   );
 }

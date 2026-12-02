@@ -62,6 +62,20 @@ export function readValue(kind: ValueKind, text: string, subject: string): ReadV
   }
 }
 
+// Whether two values that readValue() gave are the same: equal, or for a list
+// or numbers, with the same items in the same order.
+export function sameValue(first: unknown, second: unknown): boolean {
+  if (isArray(first) && isArray(second)) {
+    return first.length === second.length && first.every((item, index) => item === second[index]);
+  }
+  return first === second;
+}
+
+// Array.isArray() without the any that it narrows to.
+function isArray(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
 // A plain problem.
 export function plain(text: string): ProblemText {
   return { kind: 'plain', text };

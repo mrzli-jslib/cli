@@ -1,10 +1,10 @@
 import { ensureNever } from '@mrzli-jslib/assert';
 
-import type { Command, SuggestionContext, ValueKind } from './types/declaration';
+import type { Command, Positional, SuggestionContext, ValueKind } from './types/declaration';
 import type { Completion } from './types/results';
 import type { Level } from './types/scan';
 import { checkCommand, checkCompletion, checkStrings } from './utils/check';
-import { optionValues, positionalValues } from './utils/level-values';
+import { optionValues, positionalValues, repeatingValues } from './utils/level-values';
 import {
   findOption,
   HELP_LONG,
@@ -16,6 +16,7 @@ import {
   splitInline,
   startScan,
 } from './utils/scan';
+import { readValue, sameValue } from './utils/values';
 
 // Completion of a half-typed line. The scanner reads the words before the one
 // being typed as parse() does, so that completion stops where the passed-on
@@ -183,16 +184,31 @@ async function argumentCompletion(
   }
   const completion = await valueCompletion(positional.value, typed, '', context);
   return positional.repeating
-    ? withoutGiven(completion, level.positionals.slice(declared.positionals.length - 1))
+    ? withoutGiven(
+        completion,
+        positional,
+        repeatingValues(level.positionals, declared.positionals.length - 1),
+      )
     : completion;
 }
 
-// The completion without the words that a repeating positional argument was
-// already given, since it takes each value once.
-function withoutGiven(completion: Completion, given: readonly unknown[]): Completion {
-  return completion.kind === 'words'
-    ? { kind: 'words', words: completion.words.filter((word) => !given.includes(word)) }
-    : completion;
+// The completion without the words whose values a repeating positional
+// argument was already given, since it takes each value once. A word is read
+// as the argument reads it, so that a list's choices are compared, not its
+// text.
+function withoutGiven(
+  completion: Completion,
+  positional: Positional,
+  given: readonly unknown[],
+): Completion {
+  if (completion.kind === 'files') {
+    return completion;
+  }
+  const words = completion.words.filter((word) => {
+    const read = readValue(positional.value, word, positional.name);
+    return read.kind === 'problem' || !given.some((value) => sameValue(value, read.value));
+  });
+  return { kind: 'words', words };
 }
 
 // A value of the kind, each choice whole with the prefix before it, such as
