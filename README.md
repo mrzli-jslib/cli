@@ -83,8 +83,7 @@ switch (result.outcome) {
     process.stdout.write(`${result.text}\n`);
     break;
   }
-  case 'error':
-  case 'help-error': {
+  case 'error': {
     process.stderr.write(`${result.message}\n`);
     process.exitCode = result.exitCode;
     break;
@@ -184,8 +183,8 @@ A value that cannot be read, such as `x` for a number, is left out, as if it wer
 - The passed-on words begin at the first word after the positional arguments are all given, also one that starts with `-`, or after `--`. A positional value that cannot be read, such as `x` for a number, still takes its place, so they begin after it. When the last positional argument repeats, they begin only after `--`, as in `test core cli -- -x`. A command without positional arguments passes on from its first plain word, or after `--`. A `--` where the passed-on words begin only marks their start. From there no word is read, so the passed-on words may hold `--` and the command's own option names.
 - An option belongs to the command it is given at. A parent's options come before its subcommand's name. After the name, the words are the subcommand's, so a parent's option there is unknown to the subcommand.
 - A help option, `-h` or `--help`, wherever an option may come, asks for the help of the command or subcommand it is given at, whatever else is wrong.
-- A command whose arguments are subcommands, given without one, with nothing else wrong, shows its full help in place of an error, as git and cargo do: `read` gives it as a `help-error` result, to print where errors are printed, with exit code 2, since nothing ran. A required option of that command that is missing is reported first, as any other problem is.
 - Otherwise, the first problem is reported, followed by the usage of the command or subcommand it is in, with exit code 2.
+- A command whose arguments are subcommands, given without one, with nothing else wrong, shows its full help in place of a problem and its usage, as git and cargo do. It is still an error, with exit code 2, since nothing ran, and it is marked with `missingSubcommand`. A required option of that command that is missing is reported first, as any other problem is.
 
 ## Completion
 
@@ -216,8 +215,7 @@ A problem with the words is not an exception. `parse` and `read` return it as an
 
 - `{ outcome: 'parsed', values }`: run with the typed values.
 - `{ outcome: 'help', text }`: print the help and end with exit code 0.
-- `{ outcome: 'error', message, exitCode }`: print the error and end with the exit code.
-- `{ outcome: 'help-error', message, exitCode }`: a command that needs a subcommand was given none, and nothing else is wrong. The `message` is that command's whole help, to print where errors are printed, ending with the exit code, 2. It is a result of its own, so that a program can tell it from the help that was asked for, which is `'help'`, and from a problem with the words, and so add to the text, such as an epilogue that lists the program's apps, as it does for `'help'`. A program that prints the `message` of an `'error'` handles it in the same branch, as the example above does.
+- `{ outcome: 'error', message, exitCode, missingSubcommand? }`: print the error and end with the exit code. When a command that needs a subcommand is given none, and nothing else is wrong, the `message` is that command's whole help, and `missingSubcommand` is `true`. A program that adds to its help, such as an epilogue that lists its apps, checks `missingSubcommand` to add to this help too. For other errors, `missingSubcommand` is left out.
 - `{ outcome: 'completion', text }`: print the text, when the first word is `__complete`.
 
 `width` is where the help, the usage and a long list of choices in an error wrap, such as the terminal's width.
@@ -289,7 +287,7 @@ A declaration:
 The results:
 
 - `Values<TCommand>` is the typed values of a command's words, and `SubcommandValues<TCommand>` those of the subcommand given.
-- `ParseResult<TCommand>` is what `parse` gives: `ParseResultParsed`, `ParseResultHelp`, `ParseResultHelpError` or `ParseResultError`, with the shared `ParseResultBase` and its `outcome`.
+- `ParseResult<TCommand>` is what `parse` gives: `ParseResultParsed`, `ParseResultHelp` or `ParseResultError`, with the shared `ParseResultBase` and its `outcome`.
 - `ReadResult<TCommand>` is what `read` gives: a `ParseResult` or a `ReadResultCompletion`.
 - `UsageError` is an error with its exit code.
 - `Completion` is `CompletionFiles` or `CompletionWords`, with the shared `CompletionBase` and its `kind`.

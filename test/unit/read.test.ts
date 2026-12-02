@@ -94,12 +94,13 @@ describe('read', () => {
         });
       }
 
-      it('gives the help of a program called without a command as a help error', async () => {
+      it('gives the help of a program called without a command as an error marked missingSubcommand', async () => {
         const actual = await read(devCommand, []);
-        expect(actual).toEqual({
-          outcome: 'help-error',
+        expect(actual).toStrictEqual({
+          outcome: 'error',
           message: help(devCommand, [], 80),
           exitCode: USAGE_EXIT_CODE,
+          missingSubcommand: true,
         });
       });
 

@@ -854,57 +854,88 @@ describe('parse', () => {
           },
         } as const;
 
-        it('gives its full help as a help error, with the usage exit code', () => {
+        it('gives its full help as an error marked missingSubcommand, with the usage exit code', () => {
           const actual = parse(devCommand, []);
-          expect(actual).toEqual({
-            outcome: 'help-error',
+          expect(actual).toStrictEqual({
+            outcome: 'error',
             message: help(devCommand, [], 80),
             exitCode: USAGE_EXIT_CODE,
+            missingSubcommand: true,
           });
         });
 
         it('gives the help of the nested command that lacks its subcommand', () => {
           const actual = parseIn(run, []);
-          expect(actual).toEqual({
-            outcome: 'help-error',
+          expect(actual).toStrictEqual({
+            outcome: 'error',
             message: help(run, ['bin/dev'], 80),
             exitCode: 2,
+            missingSubcommand: true,
           });
         });
 
         it('gives the help wrapped at the width given', () => {
           const actual = parse(devCommand, [], 40);
-          expect(actual).toEqual({
-            outcome: 'help-error',
+          expect(actual).toStrictEqual({
+            outcome: 'error',
             message: help(devCommand, [], 40),
             exitCode: 2,
+            missingSubcommand: true,
           });
         });
 
-        it('still reports a missing required option of the command first', () => {
-          const actual = errorOf(parseIn(gated, []));
-          expect(firstLine(actual.message)).toBe('Missing option: --env');
-        });
-
         it('gives the help when the options before it are given', () => {
-          const actual = parseIn(gated, ['--env', 'dev']);
-          expect(actual.outcome).toBe('help-error');
+          const actual = errorOf(parseIn(gated, ['--env', 'dev']));
+          expect(actual).toStrictEqual({
+            outcome: 'error',
+            message: help(gated, ['bin/dev'], 80),
+            exitCode: 2,
+            missingSubcommand: true,
+          });
         });
 
-        it('reports an unknown option as an error', () => {
-          const actual = errorOf(parseIn(gated, ['--env', 'dev', '--bogus']));
-          expect(firstLine(actual.message)).toBe('Unknown option: --bogus');
-        });
-
-        it('reports an unknown subcommand as an error', () => {
-          const actual = errorOf(parseIn(run, ['tui']));
-          expect(firstLine(actual.message)).toBe('Unknown program: tui');
-        });
-
-        it('reports an option that needs a value as an error', () => {
-          const actual = errorOf(parseIn(gated, ['--env']));
-          expect(firstLine(actual.message)).toBe('--env needs a value.');
-        });
+        interface ProblemExample {
+          readonly description: string;
+          readonly command: Command;
+          readonly words: readonly string[];
+          readonly expected: string;
+        }
+        // Other problems are reported with the usage, without missingSubcommand.
+        const PROBLEM_EXAMPLES: readonly ProblemExample[] = [
+          {
+            description: 'still reports a missing required option of the command first',
+            command: gated,
+            words: [],
+            expected: 'Missing option: --env',
+          },
+          {
+            description: 'reports an unknown option as a problem',
+            command: gated,
+            words: ['--env', 'dev', '--bogus'],
+            expected: 'Unknown option: --bogus',
+          },
+          {
+            description: 'reports an unknown subcommand as a problem',
+            command: run,
+            words: ['tui'],
+            expected: 'Unknown program: tui',
+          },
+          {
+            description: 'reports an option that needs a value as a problem',
+            command: gated,
+            words: ['--env'],
+            expected: '--env needs a value.',
+          },
+        ];
+        for (const { description, command, words, expected } of PROBLEM_EXAMPLES) {
+          it(description, () => {
+            const actual = errorOf(parseIn(command, words));
+            expect([firstLine(actual.message), 'missingSubcommand' in actual]).toEqual([
+              expected,
+              false,
+            ]);
+          });
+        }
 
         it('keeps the help option its own outcome', () => {
           const actual = helpOf(parseIn(run, ['--help']));

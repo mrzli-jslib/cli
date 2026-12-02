@@ -27,11 +27,11 @@ const COMPLETE_REQUEST = '__complete';
  * such as the terminal's. The default is 80.
  * @returns A promise of what to do: run with the values (`'parsed'`), print
  * the help to the standard output and end with exit code 0 (`'help'`), print
- * the error to the standard error and end with its exit code (`'error'`), print
- * the help of a command that was given no subcommand to the standard error and
- * end with its exit code (`'help-error'`), or
- * print the completion text to the standard output (`'completion'`). It is a
- * promise because a text value's suggestions may be looked up asynchronously.
+ * the error to the standard error and end with its exit code (`'error'`),
+ * which is the help of a command given no subcommand when `missingSubcommand`
+ * is `true`, or print the completion text to the standard output
+ * (`'completion'`). It is a promise because a text value's suggestions may be
+ * looked up asynchronously.
  * @throws {Error} At once, before a promise is returned, when `program` is not
  * a command declaration, `words` is not an array of strings, or `width` is not
  * a positive integer. The message names the part that does not fit. The
