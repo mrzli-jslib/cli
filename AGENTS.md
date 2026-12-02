@@ -7,7 +7,7 @@ what it does and documents its API.
 
 In a fresh clone or Git worktree, set the library up with
 `.meta/bin/dev libs setup <its folder>` instead of `bun install`, as in
-`.meta/bin/dev libs setup cli/.claude/worktrees/agent` from the folder that
+`.meta/bin/dev libs setup <name>/.claude/worktrees/agent` from the folder that
 holds the libraries. It links `.links/mrzli-jslib` in the library to that
 folder, and then runs `bun install`, which cannot resolve the links to other
 libraries without it. `--frozen-lockfile` passes the same option on to
