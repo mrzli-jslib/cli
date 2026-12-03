@@ -104,10 +104,43 @@ function checkValueKind(value: unknown, path: string): void {
   if (kind === 'choice' || kind === 'list') {
     checkStrings(valueKind['choices'], `${path}.choices`);
   }
+  if (kind === 'number' || kind === 'numbers') {
+    checkNumberConstraints(valueKind, path);
+  }
   const suggestions = valueKind['suggestions'];
   if (kind === 'text' && suggestions !== undefined && typeof suggestions !== 'function') {
     fail(`${path}.suggestions`, 'a function', suggestions);
   }
+}
+
+// A number value's constraints: bounds that a whole number can meet when it
+// must be whole, and a max that is not below the min.
+function checkNumberConstraints(valueKind: Readonly<Record<string, unknown>>, path: string): void {
+  const integer = valueKind['integer'];
+  if (integer !== undefined) {
+    checkBoolean(integer, `${path}.integer`);
+  }
+  const min = checkBound(valueKind['min'], `${path}.min`, integer === true);
+  const max = checkBound(valueKind['max'], `${path}.max`, integer === true);
+  if (min !== undefined && max !== undefined && max < min) {
+    fail(`${path}.max`, `at least the min, ${min}`, max);
+  }
+}
+
+// A bound, left out or a finite number, and a safe integer for a whole
+// number.
+function checkBound(value: unknown, path: string, integer: boolean): number | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (integer) {
+    if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
+      fail(path, 'a safe integer when integer is true', value);
+    }
+  } else if (typeof value !== 'number' || !Number.isFinite(value)) {
+    fail(path, 'a finite number', value);
+  }
+  return value;
 }
 
 // A name that the words or the usage show, which is never empty.

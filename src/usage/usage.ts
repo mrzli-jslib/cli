@@ -5,8 +5,16 @@ import {
   type Option,
   type Positional,
   type Rest,
+  type ValueKind,
 } from '../declaration';
-import { HELP_LONG, HELP_SHORT, optionName, repeatsLast } from '../scan';
+import {
+  hasConstraints,
+  HELP_LONG,
+  HELP_SHORT,
+  numberRequirement,
+  optionName,
+  repeatsLast,
+} from '../scan';
 import { DEFAULT_WIDTH } from './defaults';
 import { wrapWords } from './wrap';
 
@@ -78,8 +86,10 @@ export function usage(
 /**
  * Gives a command's help: its usage, its description, the list of its
  * subcommands or arguments, the list of its options with the help option
- * last, its examples and its epilogue. The prose and the lists wrap at the
- * width. The examples do not wrap.
+ * last, its examples and its epilogue. A number value with constraints adds
+ * what it takes to its description, such as `It takes a whole number of at
+ * least 1.` The prose and the lists wrap at the width. The examples do not
+ * wrap.
  *
  * @param command The command's declaration.
  * @param prefix The words that name the command's parents, as for `usage`.
@@ -133,7 +143,7 @@ export function helpText(command: Command, prefix: readonly string[], width: num
           section(width, 'Arguments', [
             ...declared.positionals.map((positional): readonly [string, string] => [
               positionalForm(positional),
-              positional.description,
+              valueDescription(positional.description, positional.value),
             ]),
             ...(declared.rest !== undefined
               ? [
@@ -150,7 +160,7 @@ export function helpText(command: Command, prefix: readonly string[], width: num
     'Options',
     [...Object.values(command.options), HELP_OPTION].map((option) => [
       optionForm(option, true),
-      option.description,
+      valueDescription(option.description, option.value),
     ]),
   );
   const head = [usageText(command, prefix, width), wrapText(command.description, width)];
@@ -202,6 +212,18 @@ function optionForm(option: Option, withShort: boolean): string {
   return option.value.kind === 'list' || option.value.kind === 'numbers'
     ? `${name} ${value}[,${value}...]`
     : `${name} ${value}`;
+}
+
+// An option's or a positional argument's description, followed by what its
+// number value takes when the value has constraints, such as "It takes a
+// whole number of at least 1.", so that the help says what parse() checks.
+function valueDescription(description: string, value: ValueKind | undefined): string {
+  if (value === undefined || (value.kind !== 'number' && value.kind !== 'numbers')) {
+    return description;
+  }
+  return hasConstraints(value)
+    ? [description, `It takes ${numberRequirement(value)}.`].filter((text) => text !== '').join(' ')
+    : description;
 }
 
 // A positional argument as the usage shows it: <branch> or [<target>], or for

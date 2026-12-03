@@ -9,6 +9,7 @@ export type {
   ArgumentsSubcommands,
   Command,
   FlagOption,
+  NumberConstraints,
   Option,
   OptionBase,
   Positional,

@@ -1,9 +1,8 @@
 import { ensureNever } from '@mrzli-jslib/assert';
 
-import type { ValueKind } from '../declaration';
+import type { ValueKind, ValueKindNumber, ValueKindNumbers } from '../declaration';
+import { meetsNumberRequirement, numberRequirement } from './number-requirement';
 import { plain, type ProblemText } from './problem-text';
-
-const DECIMAL = /^-?(\d+(\.\d*)?|\.\d+)$/;
 
 // The kinds of what reading a value gives.
 export const READ_VALUE_KINDS = ['value', 'problem'] as const;
@@ -28,7 +27,9 @@ export interface ReadValueProblem extends ReadValueBase {
 export type ReadValue = ReadValueValue | ReadValueProblem;
 
 // The value of a text of the kind. Empty text is a missing value. A list
-// leaves out empty and repeated choices, such as unit,,unit, which is unit.
+// leaves out empty and repeated choices, such as unit,,unit, which is unit. A
+// number that does not meet its value's constraints is a problem, as text
+// that is not a number is.
 export function readValue(kind: ValueKind, text: string, subject: string): ReadValue {
   if (text === '') {
     return { kind: 'problem', problem: plain(`${subject} needs a value.`) };
@@ -57,21 +58,18 @@ export function readValue(kind: ValueKind, text: string, subject: string): ReadV
     }
     case 'numbers': {
       const items = text.split(',').filter((item) => item !== '');
-      const bad = items.filter((item) => !DECIMAL.test(item));
+      const bad = items.filter((item) => !meetsNumberRequirement(item, kind));
       if (items.length === 0) {
         return { kind: 'problem', problem: plain(`${subject} needs a value.`) };
       }
       return bad.length > 0
-        ? {
-            kind: 'problem',
-            problem: plain(`Invalid ${subject}: ${bad.join(', ')}; it takes numbers.`),
-          }
+        ? { kind: 'problem', problem: invalidNumber(subject, bad, kind) }
         : { kind: 'value', value: [...new Set(items.map(Number))] };
     }
     case 'number': {
-      return DECIMAL.test(text)
+      return meetsNumberRequirement(text, kind)
         ? { kind: 'value', value: Number(text) }
-        : { kind: 'problem', problem: plain(`Invalid ${subject}: ${text}; it takes a number.`) };
+        : { kind: 'problem', problem: invalidNumber(subject, [text], kind) };
     }
     case 'text':
     case 'path': {
@@ -81,6 +79,16 @@ export function readValue(kind: ValueKind, text: string, subject: string): ReadV
       return ensureNever(kind);
     }
   }
+}
+
+// The texts of a number value that are not numbers it takes, with what it
+// takes.
+function invalidNumber(
+  subject: string,
+  texts: readonly string[],
+  kind: ValueKindNumber | ValueKindNumbers,
+): ProblemText {
+  return plain(`Invalid ${subject}: ${texts.join(', ')}; it takes ${numberRequirement(kind)}.`);
 }
 
 // Whether two values that readValue() gave are the same: equal, or for a list

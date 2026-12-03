@@ -133,6 +133,32 @@ A value has one of these kinds:
 
 A number is written as a decimal: an optional `-`, then digits with at most one `.` before, between or after them, such as `2`, `-1`, `1.25`, `1.` or `.5`. A `+` or an exponent, as in `+1` or `1e3`, makes the value invalid.
 
+A `number` or `numbers` value may declare constraints on each number:
+
+- `integer: true` takes only whole numbers, such as `3` or `3.0`, that are safe integers, from -(2^53 - 1) to 2^53 - 1, so that they read exactly.
+- `min` and `max` are the least and the greatest number, both included. They are finite, `max` is at least `min`, and they are safe integers when `integer` is `true`.
+
+A number that does not meet them counts as a value that cannot be read: the problem names the option or positional argument and what it takes, and completion goes on after its word. Completion offers nothing for a number, with constraints or without. The help adds what the value takes to its description:
+
+```ts
+const runs = {
+  long: 'runs',
+  description: 'How many runs of each scenario; 5 by default.',
+  value: { kind: 'number', integer: true, min: 1 },
+  placeholder: 'n',
+  required: false,
+} as const;
+```
+
+`--runs 0` gives the problem `Invalid --runs: 0; it takes a whole number of at least 1.`, and the help lists:
+
+```text
+  --runs <n>  How many runs of each scenario; 5 by default. It takes a whole
+              number of at least 1.
+```
+
+A value with both bounds takes, for example, `a whole number from 1 to 65535`, one with only a `max` takes `a number of at most 100`, and a `numbers` value takes `numbers from 0.5 to 4`.
+
 A text value's `suggestions` is a function that returns the suggestions, or a promise of them, such as Git's branch names. The library calls it only during completion. It receives a `SuggestionContext`, what the words before the one being completed give, so that the suggestions can follow them, as a script follows the app named before it:
 
 ```ts
@@ -174,7 +200,7 @@ The context holds:
 - `name`, `options` and `positionals`: the command's name, and its values given so far, as `parse` gives them in `values`. A repeating argument's value holds its words before the one being completed. For a command with subcommands, `positionals` is an empty object.
 - `parents`: the `name` and `options` of each command that the command is a subcommand of, the program first.
 
-A value that cannot be read, such as `x` for a number, is left out, as if it were not given. The values are typed `unknown`, because the function is written inside the declaration, before the declaration's types are known, so the function checks a value's type before it uses it.
+A value that cannot be read, such as `x` for a number or a number outside its constraints, is left out, as if it were not given. The values are typed `unknown`, because the function is written inside the declaration, before the declaration's types are known, so the function checks a value's type before it uses it.
 
 ## How the words are read
 
@@ -283,7 +309,7 @@ A declaration:
 - `Option` is `FlagOption` or `ValueOption`, with the shared `OptionBase`.
 - `Arguments` is `ArgumentsSubcommands` or `ArgumentsPositionals`, with the shared `ArgumentsBase` and its `kind`, an `ArgumentsKindName`.
 - `Positional` is a positional argument, and `Rest` the words passed on.
-- `ValueKind` is `ValueKindChoice`, `ValueKindList`, `ValueKindNumber`, `ValueKindNumbers`, `ValueKindText` or `ValueKindPath`, with the shared `ValueKindBase` and its `kind`, a `ValueKindName`.
+- `ValueKind` is `ValueKindChoice`, `ValueKindList`, `ValueKindNumber`, `ValueKindNumbers`, `ValueKindText` or `ValueKindPath`, with the shared `ValueKindBase` and its `kind`, a `ValueKindName`. `ValueKindNumber` and `ValueKindNumbers` also have the fields of `NumberConstraints`.
 - `SuggestionSource` is a text value's `suggestions` function, and `SuggestionContext` what it receives, with a `SuggestionContextParent` for each parent.
 
 The results:

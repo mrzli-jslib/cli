@@ -33,6 +33,36 @@ describe('values', () => {
       expectTypeOf<Actual['scales']>().toEqualTypeOf<readonly number[] | undefined>();
     });
 
+    it('types numbers with constraints as numbers', () => {
+      const command = {
+        name: 'serve',
+        summary: '',
+        description: '',
+        options: {
+          port: {
+            long: 'port',
+            description: '',
+            value: { kind: 'number', integer: true, min: 1, max: 65535 },
+            placeholder: 'port',
+            required: true,
+          },
+          scales: {
+            long: 'scales',
+            description: '',
+            value: { kind: 'numbers', min: 0.5 },
+            placeholder: 'scale',
+            required: false,
+          },
+        },
+        arguments: { kind: 'positionals', positionals: [] },
+      } as const satisfies Command;
+      type Actual = Values<typeof command>['options'];
+      expectTypeOf<Actual>().toEqualTypeOf<{
+        readonly port: number;
+        readonly scales: readonly number[] | undefined;
+      }>();
+    });
+
     it('types a required option without undefined', () => {
       type Actual = Values<typeof copy>['options'];
       expectTypeOf<Actual>().toEqualTypeOf<{

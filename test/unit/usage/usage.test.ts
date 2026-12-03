@@ -360,6 +360,74 @@ describe('usage', () => {
         expect(actual.split('\n').slice(-expected.length)).toEqual(expected);
       });
 
+      it('adds what a number value with constraints takes to its description', () => {
+        const command = {
+          name: 'serve',
+          summary: 'Serve the app.',
+          description: '',
+          options: {
+            port: {
+              long: 'port',
+              description: 'The port to listen on.',
+              value: { kind: 'number', integer: true, min: 1, max: 65535 },
+              placeholder: 'port',
+              required: true,
+            },
+            scales: {
+              long: 'scales',
+              description: 'The display scales.',
+              value: { kind: 'numbers', min: 0.5 },
+              placeholder: 'scale',
+              required: false,
+            },
+            quality: {
+              long: 'quality',
+              description: '',
+              value: { kind: 'number', max: 100 },
+              placeholder: 'percent',
+              required: false,
+            },
+            delay: {
+              long: 'delay',
+              description: 'The delay, in seconds.',
+              value: { kind: 'number', integer: false },
+              placeholder: 'seconds',
+              required: false,
+            },
+          },
+          arguments: {
+            kind: 'positionals',
+            positionals: [
+              {
+                name: 'runs',
+                description: 'How many runs.',
+                value: { kind: 'number', integer: true, min: 1 },
+                required: false,
+              },
+            ],
+          },
+        } as const satisfies Command;
+        const actual = help(command, ['bin/dev']);
+        expect(actual).toBe(
+          [
+            'Usage: bin/dev serve --port <port> [--scales <scale>[,<scale>...]]',
+            '                     [--quality <percent>] [--delay <seconds>] [<runs>]',
+            '',
+            'Arguments:',
+            '  [<runs>]  How many runs. It takes a whole number of at least 1.',
+            '',
+            'Options:',
+            '  --port <port>        The port to listen on. It takes a whole number from 1 to',
+            '                       65535.',
+            '  --scales <scale>[,<scale>...]',
+            '                       The display scales. It takes numbers of at least 0.5.',
+            '  --quality <percent>  It takes a number of at most 100.',
+            '  --delay <seconds>    The delay, in seconds.',
+            '  -h, --help           Show this help.',
+          ].join('\n'),
+        );
+      });
+
       it("lists the program's commands in its help", () => {
         const expected = [
           'Usage: bin/dev <command> [<arguments>...]',

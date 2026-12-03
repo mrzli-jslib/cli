@@ -5,6 +5,18 @@ import { devCommand, each, push, unitTest, verify } from '../test-commands';
 
 const POSITIONALS = { kind: 'positionals', positionals: [] };
 
+// verify with one option, count, whose value is the kind given.
+function withNumberOption(value: unknown): unknown {
+  return {
+    ...verify,
+    options: {
+      count: { long: 'count', description: '', value, placeholder: 'n', required: false },
+    },
+  };
+}
+
+const COUNT_VALUE = 'command.options.count.value';
+
 describe('check-command', () => {
   describe('checkCommand()', () => {
     describe('valid', () => {
@@ -26,6 +38,18 @@ describe('check-command', () => {
       it('accepts required passed-on words', () => {
         const call = (): void => {
           checkCommand(each, 'command');
+        };
+        expect(call).not.toThrow();
+      });
+
+      it('accepts numbers with constraints, also a min equal to the max', () => {
+        const call = (): void => {
+          checkCommand(
+            withNumberOption({ kind: 'number', integer: true, min: 1, max: 65535 }),
+            'command',
+          );
+          checkCommand(withNumberOption({ kind: 'numbers', min: -0.5, max: -0.5 }), 'command');
+          checkCommand(withNumberOption({ kind: 'number', integer: false, max: 1.5 }), 'command');
         };
         expect(call).not.toThrow();
       });
@@ -164,6 +188,52 @@ describe('check-command', () => {
           },
           expected:
             '\'command.arguments.positionals[0].value.suggestions\' must be a function, got ["main"]',
+        },
+        {
+          description: 'rejects an integer that is not a boolean',
+          input: withNumberOption({ kind: 'number', integer: 'yes' }),
+          expected: `'${COUNT_VALUE}.integer' must be a boolean, got "yes"`,
+        },
+        {
+          description: 'rejects a min that is not a number',
+          input: withNumberOption({ kind: 'numbers', min: '1' }),
+          expected: `'${COUNT_VALUE}.min' must be a finite number, got "1"`,
+        },
+        {
+          description: 'rejects a max that is not finite',
+          input: withNumberOption({ kind: 'number', max: Number.POSITIVE_INFINITY }),
+          expected: `'${COUNT_VALUE}.max' must be a finite number, got Infinity`,
+        },
+        {
+          description: 'rejects a min that is NaN',
+          input: withNumberOption({ kind: 'number', min: Number.NaN }),
+          expected: `'${COUNT_VALUE}.min' must be a finite number, got NaN`,
+        },
+        {
+          description: 'rejects a min with a fraction for whole numbers',
+          input: withNumberOption({ kind: 'number', integer: true, min: 0.5 }),
+          expected: `'${COUNT_VALUE}.min' must be a safe integer when integer is true, got 0.5`,
+        },
+        {
+          description: 'rejects a max beyond the safe integers for whole numbers',
+          input: withNumberOption({ kind: 'numbers', integer: true, max: 2 ** 53 }),
+          expected: `'${COUNT_VALUE}.max' must be a safe integer when integer is true, got 9007199254740992`,
+        },
+        {
+          description: 'rejects a max below the min',
+          input: withNumberOption({ kind: 'number', min: 10, max: 1 }),
+          expected: `'${COUNT_VALUE}.max' must be at least the min, 10, got 1`,
+        },
+        {
+          description: 'checks the constraints of a positional argument',
+          input: {
+            ...verify,
+            arguments: {
+              ...POSITIONALS,
+              positionals: [{ ...BRANCH, value: { kind: 'number', min: 'low' } }],
+            },
+          },
+          expected: `'command.arguments.positionals[0].value.min' must be a finite number, got "low"`,
         },
         {
           description: 'rejects a positional argument without a name',

@@ -653,6 +653,35 @@ describe('complete', () => {
         }
       });
 
+      describe('numbers with constraints', () => {
+        const serve = {
+          name: 'serve',
+          summary: 'Serve the app.',
+          description: '',
+          options: {
+            port: {
+              long: 'port',
+              description: 'The port to listen on.',
+              value: { kind: 'number', integer: true, min: 1, max: 3 },
+              placeholder: 'port',
+              required: true,
+            },
+            verbose: { long: 'verbose', description: 'Say more.' },
+          },
+          arguments: { kind: 'positionals', positionals: [] },
+        } as const satisfies Command;
+
+        it('offers nothing for the value, as for any number', async () => {
+          const actual = await complete(serve, ['--port', '']);
+          expect(actual).toEqual({ kind: 'words', words: [] });
+        });
+
+        it('goes on after a value outside them, leaving its option out', async () => {
+          const actual = await complete(serve, ['--port=4', '-']);
+          expect(actual).toEqual({ kind: 'words', words: ['--verbose', '--help'] });
+        });
+      });
+
       describe('the context of the suggestions', () => {
         interface ContextExample {
           readonly description: string;

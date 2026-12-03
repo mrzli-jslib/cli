@@ -29,10 +29,11 @@ export type SuggestionSource = (
  * What the words before the one being completed give a text value's
  * suggestions: the values read so far of the command being completed, as
  * `Values` describes them, and of the commands it is a subcommand of. A value
- * that cannot be read, such as `x` for a number, is left out, as if it were
- * not given. The values are `unknown`, because a suggestion function is
- * written inside the declaration, before the declaration's types are known,
- * so the function checks a value's type before it uses it.
+ * that cannot be read, such as `x` for a number or a number outside its
+ * constraints, is left out, as if it were not given. The values are
+ * `unknown`, because a suggestion function is written inside the
+ * declaration, before the declaration's types are known, so the function
+ * checks a value's type before it uses it.
  *
  * @example
  * // For bin/dev deploy --dry-run alpha <Tab>:
@@ -111,25 +112,51 @@ export interface ValueKindList<TChoice extends string = string> extends ValueKin
 }
 
 /**
+ * What a `number` or `numbers` value may require of each number: a whole
+ * number, and the least and the greatest number, both included. A number that
+ * does not meet them is a problem with the words, as one that cannot be read
+ * is, and the help adds them to the value's description.
+ *
+ * @example
+ * const port = { kind: 'number', integer: true, min: 1, max: 65535 } as const;
+ */
+export interface NumberConstraints {
+  /**
+   * Whether each number must be whole, such as `3` or `3.0`, and a safe
+   * integer, from -(2^53 - 1) to 2^53 - 1, so that it reads exactly. Left out,
+   * a number may have a fraction. When it is `true`, `min` and `max` are safe
+   * integers too.
+   */
+  readonly integer?: boolean;
+  /** The least number, a finite one. Left out, there is none. */
+  readonly min?: number;
+  /** The greatest number, a finite one, at least `min`. Left out, there is none. */
+  readonly max?: number;
+}
+
+/**
  * A decimal number: an optional `-`, then digits with at most one `.` before,
  * between or after them, such as `2`, `-1`, `1.25`, `1.` or `.5`. A `+` or an
- * exponent, as in `+1` or `1e3`, makes the value invalid.
+ * exponent, as in `+1` or `1e3`, makes the value invalid, and so does a number
+ * that does not meet its constraints.
  *
  * @example
  * const scale = { kind: 'number' } as const;
+ * const runs = { kind: 'number', integer: true, min: 1 } as const;
  */
-export interface ValueKindNumber extends ValueKindBase {
+export interface ValueKindNumber extends ValueKindBase, NumberConstraints {
   readonly kind: 'number';
 }
 
 /**
  * Decimal numbers separated by commas, such as `1.25,2`, each written as a
- * `number` value is. Repeated numbers are left out.
+ * `number` value is and each meeting the constraints. Repeated numbers are left
+ * out.
  *
  * @example
- * const scales = { kind: 'numbers' } as const;
+ * const scales = { kind: 'numbers', min: 0.5, max: 4 } as const;
  */
-export interface ValueKindNumbers extends ValueKindBase {
+export interface ValueKindNumbers extends ValueKindBase, NumberConstraints {
   readonly kind: 'numbers';
 }
 

@@ -72,6 +72,34 @@ function firstLine(text: string): string {
   return text.split('\n')[0] ?? '';
 }
 
+// A command whose option and positional argument take numbers with
+// constraints.
+const serve = {
+  name: 'serve',
+  summary: 'Serve the app.',
+  description: '',
+  options: {
+    port: {
+      long: 'port',
+      description: 'The port to listen on.',
+      value: { kind: 'number', integer: true, min: 1, max: 65535 },
+      placeholder: 'port',
+      required: true,
+    },
+  },
+  arguments: {
+    kind: 'positionals',
+    positionals: [
+      {
+        name: 'runs',
+        description: 'How many runs.',
+        value: { kind: 'number', integer: true, min: 1 },
+        required: false,
+      },
+    ],
+  },
+} as const satisfies Command;
+
 describe('parse', () => {
   describe('parse()', () => {
     describe('valid', () => {
@@ -118,6 +146,15 @@ describe('parse', () => {
           expect([many.options.scales, one.options.scales]).toEqual([[1.25, 2], [2]]);
         });
 
+        it('reads numbers that meet their constraints', () => {
+          const actual = subcommandOf(parseIn(serve, ['--port', '65535', '3']));
+          expect(actual).toEqual({
+            name: 'serve',
+            options: { port: 65535 },
+            positionals: { runs: 3 },
+          });
+        });
+
         it('takes a free value and a path as they are, also when they start with -', () => {
           const actual = subcommandOf(parseIn(copy, ['--contact', '-me', '--file=a b'])).options;
           expect(actual).toEqual({ contact: '-me', file: 'a b' });
@@ -147,6 +184,20 @@ describe('parse', () => {
             words: ['gallery', '--scale', 'big'],
             expected:
               'Invalid --scale: big; it takes a number.\nUsage: bin/dev run gallery [--scale <scale>] [<arguments>...]',
+          },
+          {
+            description: 'names a number outside its constraints, with what it takes',
+            command: serve,
+            words: ['--port', '70000'],
+            expected:
+              'Invalid --port: 70000; it takes a whole number from 1 to 65535.\nUsage: bin/dev serve --port <port> [<runs>]',
+          },
+          {
+            description: 'names a positional number outside its constraints',
+            command: serve,
+            words: ['--port=80', '0'],
+            expected:
+              'Invalid runs: 0; it takes a whole number of at least 1.\nUsage: bin/dev serve --port <port> [<runs>]',
           },
           {
             description: 'names a required option that is missing',

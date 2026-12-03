@@ -10,6 +10,8 @@ const CHOICES: ValueKind = { kind: 'choice', choices: ['a', 'b'] };
 const LIST: ValueKind = { kind: 'list', choices: ['unit', 'quick', 'gpu'] };
 const NUMBER: ValueKind = { kind: 'number' };
 const NUMBERS: ValueKind = { kind: 'numbers' };
+const PORT: ValueKind = { kind: 'number', integer: true, min: 1, max: 65535 };
+const SCALES: ValueKind = { kind: 'numbers', min: 0.5, max: 4 };
 const TEXT: ValueKind = { kind: 'text' };
 const PATH: ValueKind = { kind: 'path' };
 
@@ -82,6 +84,18 @@ describe('read-value', () => {
           kind: NUMBERS,
           input: '1,1.0',
           expected: [1],
+        },
+        {
+          description: 'a number that meets its constraints',
+          kind: PORT,
+          input: '8080',
+          expected: 8080,
+        },
+        {
+          description: 'numbers that meet their constraints',
+          kind: SCALES,
+          input: '0.5,4',
+          expected: [0.5, 4],
         },
         {
           description: 'text, which may contain commas and spaces',
@@ -209,6 +223,39 @@ describe('read-value', () => {
           kind: NUMBER,
           input: '-',
           expected: { kind: 'plain', text: 'Invalid --kind: -; it takes a number.' },
+        },
+        {
+          description: 'reports a number outside its constraints, with what it takes',
+          kind: PORT,
+          input: '70000',
+          expected: {
+            kind: 'plain',
+            text: 'Invalid --kind: 70000; it takes a whole number from 1 to 65535.',
+          },
+        },
+        {
+          description: 'reports text that is not a number with what a constrained number takes',
+          kind: PORT,
+          input: 'http',
+          expected: {
+            kind: 'plain',
+            text: 'Invalid --kind: http; it takes a whole number from 1 to 65535.',
+          },
+        },
+        {
+          description: 'reports the items of numbers outside their constraints or not numbers',
+          kind: SCALES,
+          input: '0,1,x,8',
+          expected: {
+            kind: 'plain',
+            text: 'Invalid --kind: 0, x, 8; it takes numbers from 0.5 to 4.',
+          },
+        },
+        {
+          description: 'reports empty numbers with constraints as missing',
+          kind: SCALES,
+          input: ',',
+          expected: MISSING,
         },
       ];
       for (const { description, kind, input, expected } of EXAMPLES) {
