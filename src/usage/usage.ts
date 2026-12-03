@@ -87,9 +87,9 @@ export function usage(
  * Gives a command's help: its usage, its description, the list of its
  * subcommands or arguments, the list of its options with the help option
  * last, its examples and its epilogue. A number value with constraints adds
- * what it takes to its description, such as `It takes a whole number of at
- * least 1.` The prose and the lists wrap at the width. The examples do not
- * wrap.
+ * what it takes to the description of its option or positional argument, such
+ * as `It takes a whole number of at least 1.` The prose and the lists wrap at
+ * the width. The examples do not wrap.
  *
  * @param command The command's declaration.
  * @param prefix The words that name the command's parents, as for `usage`.

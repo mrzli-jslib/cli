@@ -115,7 +115,8 @@ export interface ValueKindList<TChoice extends string = string> extends ValueKin
  * What a `number` or `numbers` value may require of each number: a whole
  * number, and the least and the greatest number, both included. A number that
  * does not meet them is a problem with the words, as one that cannot be read
- * is, and the help adds them to the value's description.
+ * is, and the help adds them to the description of the value's option or
+ * positional argument.
  *
  * @example
  * const port = { kind: 'number', integer: true, min: 1, max: 65535 } as const;

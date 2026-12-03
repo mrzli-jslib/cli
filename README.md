@@ -138,7 +138,7 @@ A `number` or `numbers` value may declare constraints on each number:
 - `integer: true` takes only whole numbers, such as `3` or `3.0`, that are safe integers, from -(2^53 - 1) to 2^53 - 1, so that they read exactly.
 - `min` and `max` are the least and the greatest number, both included. They are finite, `max` is at least `min`, and they are safe integers when `integer` is `true`.
 
-A number that does not meet them counts as a value that cannot be read: the problem names the option or positional argument and what it takes, and completion goes on after its word. Completion offers nothing for a number, with constraints or without. The help adds what the value takes to its description:
+A number that does not meet them counts as a value that cannot be read: the problem names the option or positional argument and what it takes, and completion goes on after its word. Completion offers nothing for a number, with constraints or without. The help adds what the value takes to the description of its option or positional argument:
 
 ```ts
 const runs = {

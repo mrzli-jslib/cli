@@ -60,8 +60,32 @@ describe('number-requirement', () => {
         expected: true,
       },
       {
+        description: 'takes a whole number written with a point and no fraction',
+        input: '3.',
+        constraints: { integer: true },
+        expected: true,
+      },
+      {
+        description: 'takes zero written as a fraction of zeros',
+        input: '-.00',
+        constraints: { integer: true },
+        expected: true,
+      },
+      {
         description: 'rejects a fraction when integer is true',
         input: '2.5',
+        constraints: { integer: true },
+        expected: false,
+      },
+      {
+        description: 'rejects a fraction finer than a double holds when integer is true',
+        input: '1.0000000000000001',
+        constraints: { integer: true },
+        expected: false,
+      },
+      {
+        description: 'rejects a fraction that reads as a whole number when integer is true',
+        input: '0.99999999999999999',
         constraints: { integer: true },
         expected: false,
       },
@@ -184,6 +208,21 @@ describe('number-requirement', () => {
         description: 'names a max alone',
         input: { kind: 'number', max: -1 },
         expected: 'a number of at most -1',
+      },
+      {
+        description: 'writes a small bound as a decimal, without an exponent',
+        input: { kind: 'number', min: -1.5e-7, max: 1e-7 },
+        expected: 'a number from -0.00000015 to 0.0000001',
+      },
+      {
+        description: 'writes a large bound as a decimal, without an exponent',
+        input: { kind: 'numbers', min: -1.5e21, max: 1e21 },
+        expected: 'numbers from -1500000000000000000000 to 1000000000000000000000',
+      },
+      {
+        description: 'writes bounds at the edges of where an exponent starts as they are',
+        input: { kind: 'number', min: 0.000001, max: 1e20 },
+        expected: 'a number from 0.000001 to 100000000000000000000',
       },
     ];
     for (const { description, input, expected } of EXAMPLES) {
