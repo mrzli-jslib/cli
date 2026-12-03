@@ -20,11 +20,14 @@ libraries without it. `--frozen-lockfile` passes the same option on to
   - A folder named after the library's type, such as `react/`, when there is
     one: the rules of its type.
   - `library.md`: this library's own rules.
-- The meta repository's template owns some files and copies them here, so
-  they are not edited here: this file, `docs/conventions/shared/`, the type's
-  folder, and the configuration files, such as `tsconfig.json`,
-  `.oxlintrc.json` and, in a `react` library, the files in `.storybook/` and
-  `test/component/setup.ts`. This library's own rules go in
+- The meta repository's template owns some files and `package.json` fields
+  and copies them here, so they are changed there, not here. The `sync.json`
+  of each of its layers lists them. They include this file,
+  `docs/conventions/shared/`, the type's folder, the configuration files, such
+  as `tsconfig.json`, `.oxlintrc.json`, `bunfig.toml` and, in a `react`
+  library, the files in `.storybook/` and `test/component/setup.ts`, and the
+  fields of `package.json` that every library of the type shares, such as its
+  `scripts`, `devDependencies` and `exports`. This library's own rules go in
   `docs/conventions/library.md`. A type's rule or a library rule may override
   a shared one, with the reason stated.
 - `template.json` records the library's type for the meta repository's tools
@@ -39,8 +42,8 @@ libraries without it. `--frozen-lockfile` passes the same option on to
   `"@mrzli-jslib/<name>": "link:.links/mrzli-jslib/<name>"`.
 - Bun is the package manager and runner, unless
   `docs/conventions/library.md` names an exception.
-- Ask before changing `bunfig.toml`. It sets how dependencies are installed:
-  exact versions and a minimum release age.
+- `bunfig.toml` sets how dependencies are installed: exact versions and a
+  minimum release age. Ask before changing it in the template.
 - Work in progress goes in `.scratch/`. Transient files go in
   `.scratch/temp/`, which Git ignores. Potential work goes in
   `.scratch/backlog.md`.
