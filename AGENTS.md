@@ -15,12 +15,14 @@ libraries without it. `--frozen-lockfile` passes the same option on to
 
 ## Rules
 
-- Read `docs/conventions/shared/` and `docs/conventions/library.md` before
-  changing code, tests or docs.
-- This file and `docs/conventions/shared/` are copied from the meta
-  repository and are not edited here. This library's own rules go in
-  `docs/conventions/library.md`. A library rule may override a shared one,
-  with the reason stated.
+- Read `docs/conventions/` before changing code, tests or docs:
+  `shared/` holds the rules of every `@mrzli-jslib/*` library, a folder named
+  after the library's type, such as `react/`, when there is one, the rules of
+  its type, and `library.md` this library's own rules.
+- This file, `docs/conventions/shared/` and the type's folder are copied from
+  the meta repository and are not edited here. This library's own rules go in
+  `docs/conventions/library.md`. A type's rule or a library rule may override
+  a shared one, with the reason stated.
 - `template.json` records the library's type for the meta repository's tools
   and is not edited by hand.
 - `src/index.ts` is the public API. A change to its exports updates the
