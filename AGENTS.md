@@ -8,9 +8,10 @@ what it does and documents its API.
 In a fresh clone or Git worktree, set the library up with
 `.meta/bin/dev libs setup <its folder>` instead of `bun install`, as in
 `.meta/bin/dev libs setup <name>/.claude/worktrees/agent` from the folder that
-holds the libraries. It links `.links/mrzli-jslib` in the library to that
-folder, and then runs `bun install`, which cannot resolve the links to other
-libraries without it. `--frozen-lockfile` passes the same option on to
+holds the libraries. It makes `.links/mrzli-jslib` in the library a folder
+with a link to each library that the library depends on, and then runs
+`bun install`, which cannot resolve the links to other libraries without
+them. `--frozen-lockfile` passes the same option on to
 `bun install`.
 
 ## Rules
@@ -36,7 +37,7 @@ libraries without it. `--frozen-lockfile` passes the same option on to
   README in the same change.
 - The library is self-contained. Nothing in it depends on the meta repository,
   except its setup, which is the one thing it relies on the meta repository
-  for: the link to the folder that holds the libraries belongs to that
+  for: the links to the libraries it depends on belong to the owner
   folder's layout, not to the library. It uses another `@mrzli-jslib/*`
   library only as a dependency, linked as
   `"@mrzli-jslib/<name>": "link:.links/mrzli-jslib/<name>"`.
