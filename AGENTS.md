@@ -21,6 +21,8 @@ libraries without it. `--frozen-lockfile` passes the same option on to
   repository and are not edited here. This library's own rules go in
   `docs/conventions/library.md`. A library rule may override a shared one,
   with the reason stated.
+- `template.json` records the library's type for the meta repository's tools
+  and is not edited by hand.
 - `src/index.ts` is the public API. A change to its exports updates the
   README in the same change.
 - The library is self-contained. Nothing in it depends on the meta repository,
