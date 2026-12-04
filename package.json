@@ -27,7 +27,7 @@
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --build",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "lint": "oxlint --deny-warnings",
@@ -44,6 +44,7 @@
     "@mrzli-jslib/inspect": "link:.links/mrzli-jslib/inspect"
   },
   "devDependencies": {
+    "@types/node": "26.6.11",
     "@vitest/coverage-v8": "5.1.2",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",

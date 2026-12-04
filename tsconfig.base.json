@@ -1,6 +1,8 @@
 {
   "compilerOptions": {
     "target": "es2025",
+    "lib": ["es2025"],
+    "types": [],
     "moduleDetection": "force",
     "module": "preserve",
     "moduleResolution": "bundler",
@@ -10,7 +12,10 @@
     "noFallthroughCasesInSwitch": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
+    "composite": true,
     "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": ".scratch/temp/tsc",
     "isolatedDeclarations": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,

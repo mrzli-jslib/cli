@@ -1,6 +1,6 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig, type ViteUserConfig } from 'vitest/config';
 
-export default defineConfig({
+const config: ViteUserConfig = defineConfig({
   ssr: {
     resolve: {
       // Linked @mrzli-jslib/* libraries are read from their source. Vitest
@@ -15,6 +15,10 @@ export default defineConfig({
     dir: 'test',
     typecheck: {
       enabled: true,
+      // The tests' configuration, which references the source's, so that
+      // TypeScript's build mode checks both, as the typecheck script does.
+      tsconfig: 'tsconfig.node.json',
+      build: true,
     },
     coverage: {
       provider: 'v8',
@@ -24,3 +28,5 @@ export default defineConfig({
     },
   },
 });
+
+export default config;
