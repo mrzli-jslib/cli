@@ -163,37 +163,44 @@ runs, and no others. Each part has its own TypeScript configuration:
   `@types/node`: a `universal` library's tests, a `react` library's unit
   tests and Storybook's `main.ts`, and the `*.config.ts` files beside
   `package.json`. A test that runs in Node may use Node's API.
-- `tsconfig.browser.json`, in a `react` library, what runs in the browser
-  besides the source, with the DOM's types and not Node's: the component
-  tests, the stories and Storybook's `preview.ts`.
+- `tsconfig.component.json`, in a `react` library, the component tests, which
+  run in the browser, with the DOM's types and not Node's.
+- `tsconfig.stories.json`, in a `react` library, the stories and Storybook's
+  `preview.ts`, which run in the browser, with the DOM's types. Storybook's
+  own declarations bring in Node's types too, so this configuration has
+  them, and the stories still use no Node API.
 
 How the configurations are built:
 
 - `tsconfig.base.json` holds the compiler options that every configuration
-  shares, and every configuration extends it. It sets `"types": []`, so that
-  no installed `@types` package reaches a configuration that doesn't name it,
-  and `lib` to ES2025 without the DOM. A configuration whose code runs in Node
-  sets `"types": ["node"]`, which replaces the inherited empty list. A browser
-  configuration keeps the empty list and gets the DOM's types through `lib`,
-  with `"dom"`.
+  shares, and every configuration that names files extends it. It sets
+  `"types": []`, so that TypeScript adds no installed `@types` package on its
+  own, and `lib` to ES2025 without the DOM. A package's declarations can
+  still bring one in, as Storybook's bring Node's. A configuration whose code
+  runs in Node sets `"types": ["node"]`, which replaces the inherited empty
+  list. A browser configuration keeps the empty list and gets the DOM's types
+  through `lib`, with `"dom"`.
 - In a `react` library, `tsconfig.react.base.json` sets React's JSX for every
   configuration, and `tsconfig.browser.base.json` adds the DOM's types for
-  `tsconfig.src.json` and `tsconfig.browser.json`. A configuration named
-  `*.base.json` names no files.
-- Each TypeScript file is in exactly one configuration. The other
-  configurations reference the source's and read the source through its
-  declarations, so TypeScript checks each file once, with the types of the
-  place where it runs. A file outside the folders that the configurations include is not
-  checked, so a new place for code is added to the template's configurations
-  first.
+  the source, the component tests and the stories. A configuration named
+  `*.base.json` is only extended, never checked on its own.
+- Each TypeScript file in the folders that the configurations include is in
+  exactly one of them. The other configurations reference the source's and
+  read the source through its declarations, so TypeScript checks each file
+  once, with the types of the place where it runs. A file outside those
+  folders is not checked, so a new place for code is added to the template's
+  configurations first.
 - `tsconfig.json` names no files and references the configuration of each
-  part. The `typecheck` script runs `tsc --build`, which checks every
+  part. The `typecheck` script runs `tsc --build --force`, which checks every
   referenced configuration and writes their declarations and build
-  information to `.scratch/temp/tsc/`. An editor finds a file's configuration
-  through these references, as TypeScript documents for a solution-style
-  `tsconfig.json`. Vitest checks the type tests with `tsc --build` on
-  `tsconfig.node.json`, and the build compiles the source with
-  `tsconfig.src.json`.
+  information to `.scratch/temp/tsc/`. Without `--force`, the build mode
+  skips a configuration whose files are older than its build information,
+  which can miss a changed dependency, because Bun installs a package's files
+  with the time they entered its cache. An editor finds a file's
+  configuration through these references, as TypeScript documents for a
+  solution-style `tsconfig.json`. Vitest checks the type tests with
+  `tsc --build` on `tsconfig.node.json`, and the build compiles the source
+  with `tsconfig.src.json`.
 
 ## Names, files and order
 
