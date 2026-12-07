@@ -15,7 +15,7 @@ import {
   type ScanState,
 } from '../scan';
 import { DEFAULT_WIDTH, formatProblem, helpText, usageText } from '../usage';
-import type { ParseResult, UsageError } from './results';
+import type { ParseProblem, ParseResult, UsageError } from './results';
 import type { Values } from './values';
 
 /**
@@ -49,7 +49,9 @@ export const USAGE_EXIT_CODE = 2;
  * Otherwise, the first problem is reported, followed by the usage of the
  * command or subcommand it is in. A command that needs a subcommand and is
  * given none, with nothing else wrong, gives its whole help as the error,
- * marked with `missingSubcommand`.
+ * with `problem` set to `{ kind: 'missing-subcommand' }`. A required positional
+ * argument that is missing, with nothing else wrong, is reported as usual,
+ * with `problem` set to `{ kind: 'missing-positional', name }`.
  *
  * @template TCommand The type of the program's declaration, from which the
  * values are typed.
@@ -93,12 +95,14 @@ export function parseWords<TCommand extends Command>(
     const { command: asked, prefix: parents } = state.help;
     return { outcome: 'help', text: helpText(asked, parents, width) };
   }
-  const problem = finalProblem(state);
-  if (problem !== undefined) {
+  const found = finalProblem(state);
+  if (found !== undefined) {
+    const { problem, parseProblem } = found;
     const { command: failed, prefix: parents } = problem.level;
     return {
       outcome: 'error',
       ...errorOf(failed, parents, formatProblem(problem.message, width), width),
+      ...(parseProblem === undefined ? {} : { problem: parseProblem }),
     };
   }
   if (state.current.command.arguments.kind === 'subcommands') {
@@ -109,7 +113,7 @@ export function parseWords<TCommand extends Command>(
       outcome: 'error',
       message: helpText(bare, parents, width),
       exitCode: USAGE_EXIT_CODE,
-      missingSubcommand: true,
+      problem: { kind: 'missing-subcommand' },
     };
   }
   // The values are built from the declaration as Values describes them.
@@ -163,51 +167,76 @@ function errorOf(
   };
 }
 
+// The problem to report, and its kind when it is the only thing wrong.
+interface FoundProblem {
+  readonly problem: Problem;
+  readonly parseProblem?: ParseProblem;
+}
+
+// What a level lacks, and the kind of it when it is of one.
+interface Missing {
+  readonly message: string;
+  readonly parseProblem?: ParseProblem;
+}
+
 // The first problem: one the scanner found, or else what the words leave
 // missing, from the outermost level in. A missing subcommand is not one,
-// since the command's help takes its place.
-function finalProblem(state: ScanState): Problem | undefined {
+// since the command's help takes its place. Only a missing positional
+// argument has a kind here, and only when the scanner found nothing, so that
+// nothing else is wrong. When several positional arguments are missing, it
+// is the first. Required passed-on words that are missing too leave it out.
+function finalProblem(state: ScanState): FoundProblem | undefined {
   if (state.problem !== undefined) {
-    return state.problem;
+    return { problem: state.problem };
   }
   if (state.pending !== undefined) {
     return {
-      message: plain(`${optionName(state.pending.option)} needs a value.`),
-      level: state.current,
+      problem: {
+        message: plain(`${optionName(state.pending.option)} needs a value.`),
+        level: state.current,
+      },
     };
   }
   for (const level of levelsOf(state)) {
-    const message = missingMessage(level);
-    if (message !== undefined) {
-      return { message: plain(message), level };
+    const missing = missingOf(level);
+    if (missing !== undefined) {
+      return {
+        problem: { message: plain(missing.message), level },
+        parseProblem: missing.parseProblem,
+      };
     }
   }
   return undefined;
 }
 
-// The message for what the level lacks: a required option, a required
-// positional argument or required passed-on words; undefined when it lacks
-// nothing.
-function missingMessage(level: Level): string | undefined {
+// What the level lacks: a required option, a required positional argument or
+// required passed-on words; undefined when it lacks nothing.
+function missingOf(level: Level): Missing | undefined {
   const { options, arguments: declared } = level.command;
   const option = Object.entries(options).find(
     ([key, declaredOption]) =>
       declaredOption.value !== undefined && declaredOption.required && !level.options.has(key),
   );
   if (option !== undefined) {
-    return `Missing option: ${optionName(option[1])}`;
+    return { message: `Missing option: ${optionName(option[1])}` };
   }
   if (declared.kind === 'subcommands') {
     return undefined;
   }
+  const lacksRest = declared.rest?.required === true && level.rest.length === 0;
   const positional = declared.positionals
     .slice(level.positionals.length)
     .find((candidate) => candidate.required);
   if (positional !== undefined) {
-    return `No ${positional.name} given.`;
+    // Required passed-on words that are missing too make it more than one
+    // thing.
+    return {
+      message: `No ${positional.name} given.`,
+      parseProblem: lacksRest ? undefined : { kind: 'missing-positional', name: positional.name },
+    };
   }
-  return declared.rest?.required === true && level.rest.length === 0
-    ? `No ${declared.rest.placeholder} given.`
+  return declared.rest !== undefined && lacksRest
+    ? { message: `No ${declared.rest.placeholder} given.` }
     : undefined;
 }
 

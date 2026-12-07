@@ -91,13 +91,23 @@ describe('read', () => {
         });
       }
 
-      it('gives the help of a program called without a command as an error marked missingSubcommand', async () => {
+      it('gives the help of a program called without a command as an error whose problem is a missing subcommand', async () => {
         const actual = await read(devCommand, []);
         expect(actual).toStrictEqual({
           outcome: 'error',
           message: help(devCommand, [], 80),
           exitCode: USAGE_EXIT_CODE,
-          missingSubcommand: true,
+          problem: { kind: 'missing-subcommand' },
+        });
+      });
+
+      it('gives a missing positional argument as an error that names it', async () => {
+        const actual = await read(devCommand, ['integrate']);
+        expect(actual).toStrictEqual({
+          outcome: 'error',
+          message: 'No branch given.\nUsage: bin/dev integrate [--no-build] <branch>',
+          exitCode: USAGE_EXIT_CODE,
+          problem: { kind: 'missing-positional', name: 'branch' },
         });
       });
 

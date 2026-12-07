@@ -218,12 +218,6 @@ describe('parse', () => {
             words: ['gallery', '--gpu'],
             expected: 'Unknown option: --gpu\nUsage: bin/dev check-start gallery [--software]',
           },
-          {
-            description: 'names a required positional argument that is missing',
-            command: integrate,
-            words: ['--no-build'],
-            expected: 'No branch given.\nUsage: bin/dev integrate [--no-build] <branch>',
-          },
         ];
         for (const { description, command, words, expected } of ERROR_EXAMPLES) {
           it(description, () => {
@@ -950,13 +944,13 @@ describe('parse', () => {
           },
         } as const;
 
-        it('gives its full help as an error marked missingSubcommand, with the usage exit code', () => {
+        it('gives its full help as an error whose problem is a missing subcommand, with the usage exit code', () => {
           const actual = parse(devCommand, []);
           expect(actual).toStrictEqual({
             outcome: 'error',
             message: help(devCommand, [], 80),
             exitCode: USAGE_EXIT_CODE,
-            missingSubcommand: true,
+            problem: { kind: 'missing-subcommand' },
           });
         });
 
@@ -966,7 +960,7 @@ describe('parse', () => {
             outcome: 'error',
             message: help(run, ['bin/dev'], 80),
             exitCode: 2,
-            missingSubcommand: true,
+            problem: { kind: 'missing-subcommand' },
           });
         });
 
@@ -976,7 +970,7 @@ describe('parse', () => {
             outcome: 'error',
             message: help(devCommand, [], 40),
             exitCode: 2,
-            missingSubcommand: true,
+            problem: { kind: 'missing-subcommand' },
           });
         });
 
@@ -986,7 +980,7 @@ describe('parse', () => {
             outcome: 'error',
             message: help(gated, ['bin/dev'], 80),
             exitCode: 2,
-            missingSubcommand: true,
+            problem: { kind: 'missing-subcommand' },
           });
         });
 
@@ -996,7 +990,7 @@ describe('parse', () => {
           readonly words: readonly string[];
           readonly expected: string;
         }
-        // Other problems are reported with the usage, without missingSubcommand.
+        // Other problems are reported with the usage, without a problem.
         const EXAMPLES: readonly Example[] = [
           {
             description: 'still reports a missing required option of the command first',
@@ -1026,10 +1020,7 @@ describe('parse', () => {
         for (const { description, command, words, expected } of EXAMPLES) {
           it(description, () => {
             const actual = errorOf(parseIn(command, words));
-            expect([firstLine(actual.message), 'missingSubcommand' in actual]).toEqual([
-              expected,
-              false,
-            ]);
+            expect([firstLine(actual.message), 'problem' in actual]).toEqual([expected, false]);
           });
         }
 
@@ -1037,6 +1028,156 @@ describe('parse', () => {
           const actual = helpOf(parseIn(run, ['--help']));
           expect(actual).toBe(help(run, ['bin/dev'], 80));
         });
+      });
+
+      describe('a missing positional argument', () => {
+        const pair = {
+          name: 'pair',
+          summary: 'Two words.',
+          description: '',
+          options: {
+            full: { long: 'full', description: 'All of it.' },
+            tag: {
+              long: 'tag',
+              description: 'A tag.',
+              value: { kind: 'text' },
+              placeholder: 'tag',
+              required: true,
+            },
+          },
+          arguments: {
+            kind: 'positionals',
+            positionals: [
+              { name: 'first', description: 'One.', value: { kind: 'text' }, required: true },
+              { name: 'second', description: 'Two.', value: { kind: 'text' }, required: true },
+            ],
+          },
+        } as const satisfies Command;
+
+        interface Example {
+          readonly description: string;
+          readonly command: Command;
+          readonly words: readonly string[];
+          readonly expected: string;
+          readonly name: string;
+        }
+        const EXAMPLES: readonly Example[] = [
+          {
+            description: 'is named by the problem',
+            command: integrate,
+            words: [],
+            expected: 'No branch given.',
+            name: 'branch',
+          },
+          {
+            description: 'is named by the problem when options are given',
+            command: integrate,
+            words: ['--no-build'],
+            expected: 'No branch given.',
+            name: 'branch',
+          },
+          {
+            description: 'is named by the problem when words are passed on after --',
+            command: exec,
+            words: ['--', 'ls', '-l'],
+            expected: 'No environment given.',
+            name: 'environment',
+          },
+          {
+            description: 'is the first of several that are missing',
+            command: pair,
+            words: ['--tag', 'x'],
+            expected: 'No first given.',
+            name: 'first',
+          },
+          {
+            description: 'is the second when only the first is given',
+            command: pair,
+            words: ['--tag', 'x', 'a'],
+            expected: 'No second given.',
+            name: 'second',
+          },
+        ];
+        for (const { description, command, words, expected, name } of EXAMPLES) {
+          it(description, () => {
+            const actual = errorOf(parseIn(command, words));
+            expect([firstLine(actual.message), actual.exitCode, actual.problem]).toEqual([
+              expected,
+              2,
+              { kind: 'missing-positional', name },
+            ]);
+          });
+        }
+
+        it('reports the problem and the usage, with exit code 2', () => {
+          const actual = errorOf(parseIn(integrate, []));
+          expect(actual).toStrictEqual({
+            outcome: 'error',
+            message: 'No branch given.\nUsage: bin/dev integrate [--no-build] <branch>',
+            exitCode: 2,
+            problem: { kind: 'missing-positional', name: 'branch' },
+          });
+        });
+
+        it('is not named when the required passed-on words are missing too', () => {
+          const needsBoth = {
+            name: 'needs-both',
+            summary: 'Both.',
+            description: '',
+            options: {},
+            arguments: {
+              kind: 'positionals',
+              positionals: [
+                { name: 'app', description: 'The app.', value: { kind: 'text' }, required: true },
+              ],
+              rest: { placeholder: 'arguments', description: 'Passed on.', required: true },
+            },
+          } as const satisfies Command;
+          const actual = errorOf(parseIn(needsBoth, []));
+          expect([firstLine(actual.message), 'problem' in actual]).toEqual([
+            'No app given.',
+            false,
+          ]);
+        });
+
+        interface OtherExample {
+          readonly description: string;
+          readonly command: Command;
+          readonly words: readonly string[];
+          readonly expected: string;
+        }
+        const OTHER_EXAMPLES: readonly OtherExample[] = [
+          {
+            description: 'is not named with an unknown option',
+            command: integrate,
+            words: ['--bogus'],
+            expected: 'Unknown option: --bogus',
+          },
+          {
+            description: 'is not named with a missing required option, which comes first',
+            command: pair,
+            words: [],
+            expected: 'Missing option: --tag',
+          },
+          {
+            description: 'is not named with an option that needs a value',
+            command: pair,
+            words: ['--tag'],
+            expected: '--tag needs a value.',
+          },
+          {
+            description: 'is not named for the required words that a command passes on',
+            command: each,
+            words: [],
+            expected: 'No command given.',
+          },
+        ];
+        for (const { description, command, words, expected } of OTHER_EXAMPLES) {
+          it(description, () => {
+            const actual = errorOf(parseIn(command, words));
+            expect([firstLine(actual.message), 'problem' in actual]).toEqual([expected, false]);
+          });
+        }
       });
 
       describe('help', () => {

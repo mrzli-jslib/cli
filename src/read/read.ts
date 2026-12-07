@@ -30,8 +30,9 @@ const COMPLETE_REQUEST = '__complete';
  * @returns A promise of what to do: run with the values (`'parsed'`), print
  * the help to the standard output and end with exit code 0 (`'help'`), print
  * the error to the standard error and end with its exit code (`'error'`),
- * which is the help of a command given no subcommand when `missingSubcommand`
- * is `true`, or print the completion text to the standard output
+ * whose `problem` says what is wrong when that is the only thing, such as a
+ * missing subcommand, in which case the message is the command's whole help,
+ * or print the completion text to the standard output
  * (`'completion'`). It is a promise because a text value's suggestions may be
  * looked up asynchronously.
  * @throws {Error} At once, before a promise is returned, when `program` is not

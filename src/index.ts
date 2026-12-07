@@ -34,9 +34,14 @@ export type {
   ValueKindText,
   ValueOption,
 } from './declaration';
-export { PARSE_OUTCOMES, parse, USAGE_EXIT_CODE, usageError } from './parse';
+export { PARSE_OUTCOMES, PARSE_PROBLEM_KINDS, parse, USAGE_EXIT_CODE, usageError } from './parse';
 export type {
   ParseOutcome,
+  ParseProblem,
+  ParseProblemBase,
+  ParseProblemKind,
+  ParseProblemMissingPositional,
+  ParseProblemMissingSubcommand,
   ParseResult,
   ParseResultBase,
   ParseResultError,

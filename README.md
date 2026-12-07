@@ -212,7 +212,7 @@ A value that cannot be read, such as `x` for a number or a number outside its co
 - An option belongs to the command it is given at. A parent's options come before its subcommand's name. After the name, the words are the subcommand's, so a parent's option there is unknown to the subcommand.
 - A help option, `-h` or `--help`, wherever an option may come, asks for the help of the command or subcommand it is given at, whatever else is wrong.
 - Otherwise, the first problem is reported, followed by the usage of the command or subcommand it is in, with exit code 2.
-- A command whose arguments are subcommands, given without one, with nothing else wrong, shows its full help in place of a problem and its usage, as git and cargo do. It is still an error, with exit code 2, since nothing ran, and it is marked with `missingSubcommand`. A required option of that command that is missing is reported first, as any other problem is.
+- A command whose arguments are subcommands, given without one, with nothing else wrong, shows its full help in place of a problem and its usage, as git and cargo do. It is still an error, with exit code 2, since nothing ran, and its `problem` is `{ kind: 'missing-subcommand' }`. A required option of that command that is missing is reported first, as any other problem is.
 
 ## Completion
 
@@ -243,7 +243,24 @@ A problem with the words is not an exception. `parse` and `read` return it as an
 
 - `{ outcome: 'parsed', values }`: run with the typed values.
 - `{ outcome: 'help', text }`: print the help and end with exit code 0.
-- `{ outcome: 'error', message, exitCode, missingSubcommand? }`: print the error and end with the exit code. When a command that needs a subcommand is given none, and nothing else is wrong, the `message` is that command's whole help, and `missingSubcommand` is `true`. A program that adds to its help, such as an epilogue that lists its apps, checks `missingSubcommand` to add to this help too. For other errors, `missingSubcommand` is left out.
+- `{ outcome: 'error', message, exitCode, problem? }`: print the error and end with the exit code. `problem` says what went wrong when that is the only thing wrong, and is left out for any other error, also when such a problem comes with another one. It is one of these, told apart by its `kind` (the type `ParseProblem`):
+  - `{ kind: 'missing-subcommand' }`: a command that needs a subcommand was given none. The `message` is that command's whole help.
+  - `{ kind: 'missing-positional', name }`: a required positional argument was not given, and `name` is its name as the command declares it, such as `'app'`. The `message` is the problem and the command's usage. When several are missing, it is the first one, which is also the one the message names. When the command's required passed-on words are missing too, `problem` is left out.
+
+  A program that adds to its help or its error checks `problem` by `kind`, such as an epilogue that lists its apps when the missing positional is `app`:
+
+  ```ts
+  if (result.outcome === 'error') {
+    const { problem } = result;
+    const epilogue =
+      problem?.kind === 'missing-positional' && problem.name === 'app' ? appList : '';
+    console.error(result.message + epilogue);
+    process.exitCode = result.exitCode;
+  }
+  ```
+
+  `ParseProblem` may gain kinds; a program handles the kinds it knows.
+
 - `{ outcome: 'completion', text }`: print the text, when the first word is `__complete`.
 
 `width` is where the help, the usage and a long list of choices in an error wrap, such as the terminal's width.
@@ -317,6 +334,7 @@ The results:
 - `Values<TCommand>` is the typed values of a command's words, and `SubcommandValues<TCommand>` those of the subcommand given.
 - `ParseResult<TCommand>` is what `parse` gives: `ParseResultParsed`, `ParseResultHelp` or `ParseResultError`, with the shared `ParseResultBase` and its `outcome`, a `ParseOutcome`.
 - `ReadResult<TCommand>` is what `read` gives: a `ParseResult` or a `ReadResultCompletion`. `ReadResultCompletion` extends `ReadResultBase`, whose `outcome` is a `ReadOutcome`. The results of `parse` extend `ParseResultBase` instead, and their outcomes are among the `ReadOutcome`s.
+- `ParseProblem` is the `problem` of a `ParseResultError`: `ParseProblemMissingSubcommand` or `ParseProblemMissingPositional`, with the shared `ParseProblemBase` and its `kind`, a `ParseProblemKind`.
 - `UsageError` is an error with its exit code.
 - `Completion` is `CompletionFiles` or `CompletionWords`, with the shared `CompletionBase` and its `kind`, a `CompletionKind`.
 
@@ -327,6 +345,7 @@ Each closed set of kinds or outcomes is also a constant list of its values, from
 - `VALUE_KIND_NAMES` lists the `ValueKindName`s, such as `'choice'` and `'text'`.
 - `ARGUMENTS_KIND_NAMES` lists the `ArgumentsKindName`s, `'subcommands'` and `'positionals'`.
 - `PARSE_OUTCOMES` lists the `ParseOutcome`s, `'parsed'`, `'help'` and `'error'`.
+- `PARSE_PROBLEM_KINDS` lists the `ParseProblemKind`s, `'missing-subcommand'` and `'missing-positional'`.
 - `READ_OUTCOMES` lists the `ReadOutcome`s: those of `parse`, and `'completion'`.
 - `COMPLETION_KINDS` lists the `CompletionKind`s, `'files'` and `'words'`.
 

@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
-import type { Values } from '../../../src/parse';
+import type { ParseProblem, Values } from '../../../src/parse';
 import type { ReadResult } from '../../../src/read/results';
 import { build } from '../test-commands';
 
@@ -17,9 +17,9 @@ describe('results', () => {
       >().toEqualTypeOf<string>();
     });
 
-    it('marks an error that is the help of a command given no subcommand', () => {
+    it('says in an error what is wrong when that is the only thing', () => {
       type Actual = Extract<ReadResult<typeof build>, { readonly outcome: 'error' }>;
-      expectTypeOf<Actual['missingSubcommand']>().toEqualTypeOf<true | undefined>();
+      expectTypeOf<Actual['problem']>().toEqualTypeOf<ParseProblem | undefined>();
     });
   });
 });
