@@ -24,4 +24,12 @@ and one with passed-on words after `--`; that `problem` is left out when
 something else is wrong too.
 
 Model: Sonnet (a decided interface change in one unit); review on Opus.
-Branch `error-kind`. Status: in progress, started 2026-12-07 06:10.
+Branch `error-kind`. Status: in `master` and pushed (`3913b6d`). Several
+missing positionals report the first; missing passed-on words, alone or
+with a positional, leave `problem` out. Exports `ParseProblem`, its kinds'
+types and `PARSE_PROBLEM_KINDS`. trading-lab, the one user of
+`missingSubcommand`, gets a handoff. Times: started 05:39; merged 06:15.
+Measurements: Sonnet; first `verify` failed on formatting and a duplicate
+test row; its Opus reviews: 0 blocking, 0 major, 1 minor, 2 nits, then 0
+blocking, 0 major, 2 minor, 3 nits; a choice beyond the decision (setting
+`problem` with missing passed-on words) was sent back.
