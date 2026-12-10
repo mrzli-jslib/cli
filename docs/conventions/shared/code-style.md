@@ -197,10 +197,10 @@ How the configurations are built:
   story's in CSF 4, need no annotation and no declaration check.
 - `tsconfig.json` references the configurations that are not `composite`,
   though TypeScript's project references handbook says a referenced project
-  must be composite. `tsc --build` accepts them anyway, and nothing builds on them,
-  so the handbook's reason does not apply. A
-  TypeScript that rejects it fails `typecheck`, and the fallback is checking
-  those parts with a separate `tsc -p`.
+  must be composite. `tsc --build` accepts them anyway, and nothing builds on
+  them, so the handbook's reason does not apply. A TypeScript that rejects it
+  fails `typecheck`, and the fallback is checking those parts with a separate
+  `tsc -p`.
 - `tsconfig.json` names no files and references the configuration of each
   part. The `typecheck` script runs `tsc --build --force`, which checks every
   referenced configuration, writes the source's declarations and the build
