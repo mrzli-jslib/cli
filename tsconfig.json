@@ -1,4 +1,10 @@
 {
+  // Only the source is composite. TypeScript's project references handbook
+  // says a referenced project must be composite, and `tsc --build` accepts the
+  // other parts, which are only checked (`noEmit`), anyway. Nothing builds on
+  // them, so the handbook's reason does not apply. A TypeScript that rejects
+  // it fails `typecheck`, and the fallback is checking them with a separate
+  // `tsc -p`.
   "files": [],
   "references": [{ "path": "./tsconfig.src.json" }, { "path": "./tsconfig.node.json" }]
 }

@@ -190,13 +190,17 @@ How the configurations are built:
   once, with the types of the place where it runs. A file outside those
   folders is not checked, so a new place for code is added to the template's
   configurations first.
-- Only `tsconfig.src.json` sets `isolatedDeclarations` and declaration
-  output, because only the source is published. Every other part is only
-  checked and sets `noEmit`. TypeScript accepts `noEmit` in a part with
-  `composite`, though its docs don't state it, and a change would fail
-  `typecheck`. The stories are not `composite`: their inferred types name
-  types that a dependency does not export (TS2883), which a composite part
-  rejects even with `noEmit`.
+- The configurations differ by their role. Only `tsconfig.src.json`, the
+  published source, is `composite` and sets `isolatedDeclarations` and
+  declaration output. Every other part is only checked: it is not `composite`
+  and sets `noEmit`. So the inferred types of a part's exports, such as a
+  story's in CSF 4, need no annotation and no declaration check.
+- `tsconfig.json` references the configurations that are not `composite`,
+  though TypeScript's project references handbook says a referenced project
+  must be composite. `tsc --build` accepts them anyway, and nothing builds on them,
+  so the handbook's reason does not apply. A
+  TypeScript that rejects it fails `typecheck`, and the fallback is checking
+  those parts with a separate `tsc -p`.
 - `tsconfig.json` names no files and references the configuration of each
   part. The `typecheck` script runs `tsc --build --force`, which checks every
   referenced configuration, writes the source's declarations and the build

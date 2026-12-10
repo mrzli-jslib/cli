@@ -1,7 +1,9 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "composite": true,
     "declaration": true,
+    "outDir": ".scratch/temp/tsc",
     "emitDeclarationOnly": true,
     "isolatedDeclarations": true
   },
