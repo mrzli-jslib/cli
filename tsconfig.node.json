@@ -1,7 +1,10 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    // TypeScript accepts a composite part with noEmit, though its docs don't
+    // state it. A TypeScript that rejects it fails typecheck.
+    "noEmit": true
   },
   "include": ["test", "*.config.ts"],
   "references": [{ "path": "./tsconfig.src.json" }]
