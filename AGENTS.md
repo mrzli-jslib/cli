@@ -1,7 +1,8 @@
 # Library
 
 A `@mrzli-jslib/*` library. Its name is in `package.json`. `README.md` says
-what it does and documents its API.
+what it does and documents its API, or links to the pages under `docs/` that
+do.
 
 ## Setup
 
@@ -33,8 +34,9 @@ them. `--frozen-lockfile` passes the same option on to
   a shared one, with the reason stated.
 - `template.json` records the library's type for the meta repository's tools
   and is not edited by hand.
-- `src/index.ts` is the public API. A change to its exports updates the
-  README in the same change.
+- `src/index.ts` is the public API. A change to its exports updates the doc
+  that documents each changed export, the README or a page under `docs/`
+  that the README links to, in the same change.
 - The library is self-contained. Nothing in it depends on the meta repository,
   except its setup, which is the one thing it relies on the meta repository
   for: the links to the libraries it depends on belong to the owner
