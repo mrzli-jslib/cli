@@ -1,4 +1,4 @@
-The template in mrzli/project-template owns this file, and its sync copies it here. Edit it there, in `layers/base/docs/conventions/shared/base/`, not in this project.
+The template in mrzli/project-template owns this file. Edit it there, in `layers/base/docs/conventions/shared/base/`, not in this copy, which a sync overwrites.
 
 # Documentation
 
@@ -26,11 +26,11 @@ The template in mrzli/project-template owns this file, and its sync copies it he
   build and check it. It points to the conventions.
 - `docs/architecture.md` describes the project's parts and how they depend on
   each other.
-- `docs/conventions/shared/` holds the rules that the template's layers
-  share, one folder per layer, such as `base/` for these rules and
-  `typescript/` for a language's. The template owns them, and its sync
-  overwrites them. The project's own rules sit beside `shared/` in
-  `docs/conventions/`.
+- `docs/conventions/shared/` holds the rules that several projects share, in
+  one folder per set of rules, such as `base/` for these rules and
+  `typescript/` for a language's. The first line of each file says who owns
+  it and where to edit it. A sync overwrites the files here. The project's
+  own rules sit beside `shared/` in `docs/conventions/`.
 - Work in progress, such as the backlog, designs and investigations, goes in
   `.scratch/`. Transient files go in `.scratch/temp/`, which Git ignores.
 - Code comments follow the code style's comments rule. Doc comments on a

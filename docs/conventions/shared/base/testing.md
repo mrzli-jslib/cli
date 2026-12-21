@@ -1,4 +1,4 @@
-The template in mrzli/project-template owns this file, and its sync copies it here. Edit it there, in `layers/base/docs/conventions/shared/base/`, not in this project.
+The template in mrzli/project-template owns this file. Edit it there, in `layers/base/docs/conventions/shared/base/`, not in this copy, which a sync overwrites.
 
 # Testing
 
@@ -24,7 +24,7 @@ language.
 
 ## Running tests
 
-- The project's full check, such as `bin/dev verify`, runs the unit tests.
+- The project's full check, such as a `verify` command, runs the unit tests.
   A kind of test that must run separately, such as benchmarks or slow
   integration tests, gets its own command, and only once that kind exists.
 - Benchmarks run on demand. They have no thresholds and are not part of the
