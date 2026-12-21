@@ -25,5 +25,5 @@ do not repeat them.
 
 ## JSDoc on exports
 
-A library's public interface is what `src/index.ts` exports, so each of
-those exports has a JSDoc comment.
+Other repositories use every library, and its public interface is what
+`src/index.ts` exports, so each of those exports has a full JSDoc comment.
