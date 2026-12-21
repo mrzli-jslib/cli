@@ -5,8 +5,8 @@ Copied from the mrzli-jslib meta repository by `.meta/bin/dev libs sync`. Edit i
 These rules apply to the TypeScript code of every `@mrzli-jslib/*` library.
 They add to the general code style in `docs/conventions/shared/base/` and the
 TypeScript code style in `docs/conventions/shared/typescript/`, and do not
-repeat them. A library's own conventions, in `docs/conventions/library.md`,
-may set a different rule for a clear reason, and state the reason there.
+repeat them. A library's own conventions are in
+`docs/conventions/library.md`.
 
 ## Design
 

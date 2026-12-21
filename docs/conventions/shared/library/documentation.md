@@ -9,12 +9,9 @@ do not repeat them.
 
 ## Where things go
 
-- The README says how to install the library, and documents its API with an
-  example for each export. A large library may keep its API and the examples
-  on pages under `docs/` that the README links to.
-- A change to the exports of `src/index.ts` updates the doc that documents
-  each changed export, the README or a page under `docs/`, in the same
-  change.
+- The README says how to install the library, and documents each export of
+  `src/index.ts` with an example, itself or on a page under `docs/` that it
+  links to. That doc is the one that a change to an export updates.
 - `docs/architecture.md` is optional. A library adds it when it has parts
   whose structure the README and the code do not make clear.
 - `AGENTS.md` points to the rules in `docs/conventions/`: the shared rules in

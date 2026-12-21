@@ -32,8 +32,7 @@ repeat them.
 
 ## Scripts
 
-- `test` runs the unit tests and is the only kind of test that `verify`
-  runs.
+- `verify` runs no kind of test other than the unit tests.
 
 ## Benchmarks
 
