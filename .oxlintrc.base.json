@@ -14,11 +14,11 @@
         "patterns": [
           {
             "regex": "^\\.{1,2}(/\\.\\.)*(/(index)?)?$",
-            "message": "Import a sibling directly, not the index.ts of this folder or a folder above it: see docs/conventions/shared/code-style.md."
+            "message": "Import a sibling directly, not the index.ts of this folder or a folder above it: see docs/conventions/shared/typescript/code-style.md."
           },
           {
             "regex": "^\\.{1,2}/(\\.\\./)*[^./][^/]*/",
-            "message": "Import another folder through its index.ts, not a file inside it: see docs/conventions/shared/code-style.md."
+            "message": "Import another folder through its index.ts, not a file inside it: see docs/conventions/shared/typescript/code-style.md."
           }
         ]
       }
@@ -30,42 +30,42 @@
       {
         "object": "Math",
         "property": "random",
-        "message": "Do not read Math.random directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+        "message": "Do not read Math.random directly. Effects come from the caller: see docs/conventions/shared/typescript/code-style.md."
       },
       {
         "object": "Date",
         "property": "now",
-        "message": "Do not read Date.now directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+        "message": "Do not read Date.now directly. Effects come from the caller: see docs/conventions/shared/typescript/code-style.md."
       },
       {
         "object": "performance",
         "property": "now",
-        "message": "Do not read performance.now directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+        "message": "Do not read performance.now directly. Effects come from the caller: see docs/conventions/shared/typescript/code-style.md."
       },
       {
         "object": "crypto",
         "property": "randomUUID",
-        "message": "Do not read crypto.randomUUID directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+        "message": "Do not read crypto.randomUUID directly. Effects come from the caller: see docs/conventions/shared/typescript/code-style.md."
       },
       {
         "object": "crypto",
         "property": "getRandomValues",
-        "message": "Do not read crypto.getRandomValues directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+        "message": "Do not read crypto.getRandomValues directly. Effects come from the caller: see docs/conventions/shared/typescript/code-style.md."
       },
       {
         "object": "process",
         "property": "env",
-        "message": "Do not read process.env directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+        "message": "Do not read process.env directly. Effects come from the caller: see docs/conventions/shared/typescript/code-style.md."
       },
       {
         "object": "process",
         "property": "argv",
-        "message": "Do not read process.argv directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+        "message": "Do not read process.argv directly. Effects come from the caller: see docs/conventions/shared/typescript/code-style.md."
       },
       {
         "object": "process",
         "property": "cwd",
-        "message": "Do not read process.cwd directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+        "message": "Do not read process.cwd directly. Effects come from the caller: see docs/conventions/shared/typescript/code-style.md."
       }
     ],
     "typescript/consistent-type-definitions": ["error", "interface"],

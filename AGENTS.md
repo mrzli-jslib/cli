@@ -18,13 +18,19 @@ them. `--frozen-lockfile` passes the same option on to
 ## Rules
 
 - Read `docs/conventions/` before changing code, tests or docs:
-  - `shared/`: the rules of every `@mrzli-jslib/*` library.
+  - `shared/base/`: the general rules of every project.
+  - `shared/typescript/`: the rules of all TypeScript code, which add to the
+    general ones.
+  - `shared/library/`: the rules of every `@mrzli-jslib/*` library, which add
+    to both.
   - A folder named after the library's type, such as `react/`, when there is
     one: the rules of its type.
   - `library.md`: this library's own rules.
 - The meta repository's template owns some files and `package.json` fields
   and copies them here, so they are changed there, not here. The `sync.json`
-  of each of its layers lists them. They include this file,
+  of each of its layers lists them. It takes `shared/base/` and
+  `shared/typescript/` from project-template, which owns them, so those are
+  changed there. The owned files include this file,
   `docs/conventions/shared/`, the type's folder, the configuration files, such
   as `tsconfig.json`, `.oxlintrc.json`, `bunfig.toml` and, in a `react`
   library, the files in `.storybook/` and `test/component/setup.ts`, and the
