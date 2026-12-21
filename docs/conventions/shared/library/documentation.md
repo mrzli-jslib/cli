@@ -11,7 +11,7 @@ do not repeat them.
 
 - The README says how to install the library, and documents each export of
   `src/index.ts` with an example, itself or on a page under `docs/` that it
-  links to. That doc is the one that a change to an export updates.
+  links to. A change to an export updates that doc.
 - `docs/architecture.md` is optional. A library adds it when it has parts
   whose structure the README and the code do not make clear.
 - `AGENTS.md` points to the rules in `docs/conventions/`: the shared rules in
