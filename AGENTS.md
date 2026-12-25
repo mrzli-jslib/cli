@@ -53,6 +53,11 @@ them. `--frozen-lockfile` passes the same option on to
   `docs/conventions/library.md` names an exception.
 - `bunfig.toml` sets how dependencies are installed: exact versions and a
   minimum release age. Ask before changing it in the template.
+- `.oxlintrc.json` holds no `options`, because an editor opened at a folder
+  above the library refuses them in a nested configuration. So the `lint` and
+  `lint:fix` scripts pass those settings as flags, and `.vscode/settings.json`
+  sets them for an editor opened at a library. A run of Oxlint without those
+  flags skips the type-aware rules and unused disable comments.
 - Work in progress goes in `.scratch/`. Transient files go in
   `.scratch/temp/`, which Git ignores. Potential work goes in
   `.scratch/backlog.md`.

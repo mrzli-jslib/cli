@@ -1,0 +1,4 @@
+{
+  "oxc.typeAware": true,
+  "oxc.unusedDisableDirectives": "deny"
+}
