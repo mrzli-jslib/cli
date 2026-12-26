@@ -98,6 +98,15 @@ That `src/index.ts` names exactly the public interface is a review check.
 
 ## Folders and imports
 
-Oxlint enforces the import paths in `src/` with `no-restricted-imports`, and
-the absence of `export *` in every `index.ts` in `src/` with
-`oxc/no-barrel-file`.
+- Every folder below `src/` is a unit with an `index.ts`. A library has no
+  groups, because the lint rule that checks its import paths also rejects a
+  unit inside a group.
+- A story imports the library's code only through `src/index.ts`, such
+  as with `'../src'`, so that it shows what users of the library get.
+- A configuration file, such as `vitest.config.ts` or Storybook's
+  `preview.ts`, also imports a folder only through its `index.ts`, because the
+  lint rule covers it too.
+
+Oxlint enforces the import paths everywhere except in `test/` with
+`no-restricted-imports`, and the absence of `export *` in every `index.ts` in
+`src/` with `oxc/no-barrel-file`.
